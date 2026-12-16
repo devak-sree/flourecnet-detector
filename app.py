@@ -1,499 +1,2117 @@
-"""Reference logic for the overlapping Moore detector."""
-
-from dataclasses import dataclass
-
-RED, GREEN = 1, 0
-MEMORIES = ((), (RED,), (RED, GREEN), (RED, GREEN, RED))
-OUTPUTS = (0, 0, 0, 1)
-TRANSITIONS = (
-    {RED: 1, GREEN: 0},
-    {RED: 1, GREEN: 2},
-    {RED: 3, GREEN: 0},
-    {RED: 1, GREEN: 2},
-)
-
-
-@dataclass(frozen=True)
-class Question:
-    source: int
-    signal: int
-    hint: str
-
-    @property
-    def destination(self):
-        return TRANSITIONS[self.source][self.signal]
-
-
-QUESTIONS = (
-    Question(0, RED, "A red pulse matches the beginning of the required signature."),
-    Question(0, GREEN, "Green alone cannot begin the signature."),
-    Question(1, RED, "The latest red pulse can still begin a new signature."),
-    Question(1, GREEN, "The first two required colours now match."),
-    Question(2, RED, "The third colour completes the signature."),
-    Question(2, GREEN, "Consider whether the ending matches the beginning of the required signature."),
-    Question(3, RED, "The newest red pulse can begin another signature."),
-    Question(3, GREEN, "The last red pulse of the previous discovery can also begin the next discovery."),
-)
-
-
-def run_detector(signals):
-    """Yield the new Moore state and its output after each pulse."""
-    state = 0
-    for signal in signals:
-        state = TRANSITIONS[state][signal]
-        yield state, OUTPUTS[state]
-
-
-def activity_data():
-    states = {0}
-    steps = []
-    for question in QUESTIONS:
-        destination = question.destination
-        creates = destination not in states
-        steps.append({
-            "source": question.source,
-            "signal": question.signal,
-            "destination": destination,
-            "hint": question.hint,
-            "options": sorted(states),
-            "creates": creates,
-        })
-        states.add(destination)
-
-    demo = (RED, GREEN, RED, GREEN, RED)
-    return {
-        "memories": MEMORIES,
-        "steps": steps,
-        "demo": [
-            {"signal": signal, "state": state, "detected": bool(output)}
-            for signal, (state, output) in zip(demo, run_detector(demo))
-        ],
-    }
-
-
-import json
+"""Fluorescence Detector — Guided Exercise III."""
 
 import streamlit as st
-from streamlit.components.v1 import html
 
-PAGE_CONFIG = {'page_title': 'Fluorescence Detector', 'page_icon': '🔬', 'initial_sidebar_state': 'collapsed'}
-PAGE_CSS = r"""<style>
-[data-testid="stHeader"], [data-testid="stToolbar"] {display: none}
-.stApp {background: #0b1423}
-[data-testid="stMainBlockContainer"] {padding: 0 !important; max-width: none}
-iframe[title="st.iframe"] {display: block; width: 100%; border: 0}
-[data-testid="stElementContainer"]:has(> iframe[title="st.iframe"]) {flex-basis: auto !important}
-[data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > iframe[title="st.iframe"]) {
-  gap: 0;
-}
-</style>"""
+st.set_page_config(
+    page_title="Fluorescence Detector",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
-DOCUMENT = r"""<!doctype html>
+st.markdown(
+    """
+    <style>
+    .stApp, [data-testid="stHeader"] {
+        background: #0E1725;
+    }
+
+    [data-testid="stMainBlockContainer"],
+    .block-container {
+        max-width: 1220px;
+        padding: 3.6rem 12px 0;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+exercise = r"""
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fluorescence Detector</title>
-  <style>:root {
-  color-scheme: dark;
-  --bg: #0b1423;
-  --panel: #142236;
-  --card: #192b40;
-  --text: #e8eef8;
-  --muted: #a6bad1;
-  --line: #2b405b;
-  --blue: #73adff;
-  --red: #ff6877;
-  --green: #41dba2;
-  font: 16px/1.45 system-ui, sans-serif;
-  color: var(--text);
-  background: var(--bg);
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<style>
+
+* {
+    box-sizing: border-box;
 }
-* { box-sizing: border-box }
-body { margin: 0 }
-main { width: min(100% - 28px, 650px); margin: 0 auto; padding: 21px 0 18px }
-header { text-align: center; margin-bottom: 15px }
-h1, h2, p { margin: 0 }
-h1 { font-size: clamp(1.7rem, 5vw, 2.65rem); line-height: 1.12; letter-spacing: -.05em; margin: 5px 0 7px }
-h2 { font-size: 1rem; letter-spacing: -.015em }
-.intro { color: var(--muted); font-size: .88rem }
-.eyebrow { color: var(--muted); font-weight: 750; font-size: .72rem; letter-spacing: .095em; text-transform: uppercase }
-header .eyebrow { color: var(--blue) }
-.beacon { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); margin-right: 5px }
-.signature, .diagram-card, .info, .complete {
-  border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+
+:root {
+    --background: #0E1725;
+    --panel: #152538;
+    --edge: #30485D;
+    --ink: #E0EDF5;
+    --dim: #A6BDD0;
+    --mint: #8AE1D2;
+    --R: #F36D7D;
+    --G: #46D3A0;
+    --gold: #E6B66E;
 }
-.signature {
-  position: sticky; top: 0; z-index: 3; min-height: 52px; margin-bottom: 10px;
-  padding: 8px 13px; display: flex; justify-content: space-between; align-items: center; gap: 7px;
-  background: #152840;
+
+body {
+    margin: 0 auto;
+    max-width: 1180px;
+    background: var(--background);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
 }
-#signature { display: flex; align-items: center; gap: clamp(5px, 1.8vw, 12px); color: var(--muted) }
-.pulse {
-  --signal: var(--red);
-  display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px;
-  border-radius: 50%; background: var(--signal); color: #101725; box-shadow: 0 0 10px color-mix(in srgb, var(--signal) 42%, transparent);
-  font-size: .68rem; font-weight: 850; vertical-align: middle;
+
+header,
+.row,
+.pair,
+button,
+.dots,
+.strip,
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
-.green { --signal: var(--green) }
-.red { --signal: var(--red) }
-.diagram-card { overflow: hidden; background: radial-gradient(ellipse at 50% 28%, #172b45, #111e30 75%) }
-.diagram-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 13px 6px }
-#progress-text { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums }
-progress { display: block; appearance: none; width: calc(100% - 26px); height: 4px; margin: 0 13px; border: 0; border-radius: 8px; overflow: hidden; background: #263b55 }
-progress::-webkit-progress-bar { background: #263b55 }
-progress::-webkit-progress-value { background: var(--blue); transition: width .22s ease }
-progress::-moz-progress-bar { background: var(--blue) }
-#diagram { display: block; width: 100%; max-height: 320px; margin: 1px auto 0 }
-#diagram text { font-family: system-ui, sans-serif; text-anchor: middle; dominant-baseline: central }
-.node-outline { stroke: #8da1bb; stroke-width: 2; fill: #142339 }
-.node-ring { fill: none; stroke: #8da1bb; stroke-width: 2 }
-.active .node-outline, .active .node-ring { stroke: var(--blue); stroke-width: 3; filter: drop-shadow(0 0 5px #4285ed99) }
-.simulated .node-outline, .simulated .node-ring { stroke: var(--green); stroke-width: 3; filter: drop-shadow(0 0 5px #25bd8388) }
-.node-label { fill: var(--text); font-size: 18px; font-weight: 700 }
-.state-tag { fill: var(--blue); font-size: 14px; letter-spacing: .025em; font-weight: 850 }
-.simulated .state-tag { fill: var(--green) }
-.empty { color: var(--muted); fill: var(--muted); font-size: 1.15em }
-.edge-line, .edge-gap { fill: none; stroke-linecap: round }
-.edge-line { stroke: var(--signal); stroke-width: 2.7 }
-.edge-gap { stroke: #14253c; stroke-width: 8 }
-.edge-badge { fill: var(--signal); stroke: #14253c; stroke-width: 2 }
-.signal-letter { fill: #101725; font-size: 12px; font-weight: 900 }
-.new-edge { animation: reveal .32s ease-out both }
-@keyframes reveal { from { opacity: 0 } to { opacity: 1 } }
-.memory-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px }
-.info { padding: 9px 11px; min-width: 0 }
-.info p { font-size: .68rem }
-.signal-row { display: flex; align-items: center; gap: 5px; min-height: 28px; margin-top: 4px }
-.signal-name { color: var(--text); font-size: .81rem; margin-left: 3px }
-.question { margin: 12px 0 7px }
-.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px }
-button { font: inherit; color: var(--text); cursor: pointer; min-height: 44px }
-button:focus-visible { outline: 2px solid #a9cdff; outline-offset: 2px }
-button:disabled { opacity: .48; cursor: default }
-.option {
-  display: flex; justify-content: space-between; align-items: center; text-align: left; gap: 3px;
-  background: var(--card); padding: 5px 8px; border: 1px solid #3a526e; border-radius: 9px;
-  font-size: .83rem; font-weight: 650;
+
+header,
+.row {
+    justify-content: space-between;
 }
-.option[aria-invalid="true"] { border-color: #e6a275 }
-.option .pulse { width: 16px; height: 16px; font-size: .53rem; box-shadow: none }
-.option .memory { display: inline-flex; gap: 2px; align-items: center }
-.icon { color: var(--blue); font-size: 1rem; line-height: 1; margin-right: 3px }
-.option.create { grid-column: 1 / -1 }
-@media (hover: hover) {
-  button:not(:disabled):hover { background-color: #263c57 }
+
+header {
+    margin: 6px 0 15px;
 }
-.hint-button, .secondary {
-  background: transparent; padding: 0 9px; border: 1px solid transparent; border-radius: 8px;
-  color: var(--muted); font-size: .82rem;
+
+small,
+.tag {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 1.35px;
+    text-transform: uppercase;
+    color: var(--dim);
 }
-.hint-button { color: #a9cdff; margin-left: -9px }
-.hint, .feedback { font-size: .82rem; padding: 6px 9px; border-left: 2px solid var(--blue); background: #172941 }
-.feedback { margin-top: 7px; border-color: #e6a275; color: #ffe2cc }
-footer { display: flex; justify-content: flex-end; gap: 4px; border-top: 1px solid var(--line); margin-top: 7px; padding-top: 4px }
-.complete { padding: 12px; margin-top: 10px; animation: reveal .3s ease }
-.complete h2 { color: #77e7bc }
-.summary { color: var(--muted); display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: .79rem; margin: 5px 0 9px }
-.test-button { background: #1c3b55; border: 1px solid #426f99; border-radius: 8px; padding: 0 12px; font-size: .84rem; font-weight: 700 }
-.demo-pulses { display: flex; gap: 6px; margin: 8px 0 }
-.demo-pulses .pending { opacity: .42 }
-.demo-pulses .arrived { outline: 2px solid white; outline-offset: 2px }
-.demo-pulses .shared { outline: 2px dashed white; outline-offset: 2px }
-.demo-status { font-size: .81rem; color: var(--muted) }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-[hidden] { display: none !important }
-@media (max-width: 360px) {
-  .option { font-size: .76rem; padding-inline: 5px }
-  .option .pulse { width: 14px; height: 14px }
+
+small,
+strong {
+    color: var(--mint);
 }
+
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(23px, 3vw, 31px);
+    letter-spacing: -1px;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 20px;
+    letter-spacing: -0.4px;
+}
+
+p {
+    color: var(--dim);
+    margin: 4px 0 12px;
+}
+
+button {
+    color: inherit;
+    background: #101E30;
+    border: 1px solid #425D74;
+    padding: 9px 16px;
+    font: 600 14px system-ui;
+    border-radius: 9px;
+    cursor: pointer;
+    justify-content: center;
+    transition:
+        background 0.18s,
+        border-color 0.18s,
+        transform 0.18s;
+}
+
+button:hover:enabled,
+button:focus-visible,
+.right {
+    border-color: var(--mint);
+    background: #193B42;
+}
+
+button:hover:enabled {
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    cursor: default;
+}
+
+button.wrong {
+    border-color: var(--R);
+    background: #382631;
+}
+
+button.right {
+    border-color: var(--mint);
+    background: #193B42;
+    box-shadow: inset 0 0 0 1px var(--mint);
+}
+
+section,
+.strip {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+/* ---------------------------
+   SIGNAL VISUALIZATION
+---------------------------- */
+
+.strip {
+    gap: 0;
+    margin-bottom: 14px;
+    padding: 14px 0;
+}
+
+.strip > div {
+    flex: 1;
+    padding: 0 24px;
+}
+
+.strip > div + div {
+    border-left: 1px solid var(--edge);
+}
+
+.strip > div:last-child {
+    flex: 1.25;
+}
+
+.dots {
+    gap: 9px;
+    min-height: 32px;
+    margin-top: 5px;
+}
+
+.dot {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--color);
+    color: #091725;
+    font: bold 13px system-ui;
+}
+
+.new {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+    box-shadow: 0 0 11px #E6B66E77;
+}
+
+@keyframes fade {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0.24;
+    }
+}
+
+.lost {
+    animation: fade 0.65s forwards;
+}
+
+.kept {
+    box-shadow:
+        0 0 0 2px var(--panel),
+        0 0 0 3px var(--mint);
+}
+
+.future {
+    opacity: 0.30;
+}
+
+/* ---------------------------
+   MAIN WORKSPACE
+---------------------------- */
+
+main {
+    display: grid;
+    grid-template-columns: 56fr 44fr;
+    gap: 14px;
+}
+
+section {
+    min-width: 0;
+}
+
+.map {
+    display: flex;
+    flex-direction: column;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: 345px;
+    margin: auto;
+}
+
+.track {
+    display: flex;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.track i {
+    height: 4px;
+    flex: 1;
+    background: var(--edge);
+    border-radius: 3px;
+    transition: background 0.3s;
+}
+
+.track .done {
+    background: var(--mint);
+}
+
+.legend {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--dim);
+}
+
+.legend b {
+    font-weight: 500;
+}
+
+.legend b::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color);
+    margin-right: 6px;
+}
+
+/* ---------------------------
+   ANSWER CARDS
+---------------------------- */
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.choice {
+    justify-content: flex-start;
+    padding: 8px 12px;
+    font-size: 17px;
+}
+
+.mini {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1.5px solid #91AFC8;
+}
+
+.mini i {
+    width: 8px;
+    height: 8px;
+    background: var(--color);
+    border-radius: 50%;
+}
+
+.double {
+    outline: 1px solid #91AFC8;
+    outline-offset: 3px;
+}
+
+.choice small {
+    margin-left: auto;
+    font-size: 10px;
+}
+
+/* ---------------------------
+   VISUAL EXPLANATIONS
+---------------------------- */
+
+.note {
+    border-top: 1px solid var(--edge);
+    padding-top: 12px;
+    font-size: 14px;
+}
+
+.compare {
+    display: grid;
+    grid-template-columns: 85px repeat(4, 28px);
+    gap: 5px;
+    align-items: center;
+    justify-items: center;
+    margin: 0 0 9px;
+    color: var(--dim);
+}
+
+.compare span {
+    justify-self: start;
+}
+
+.compare .dot {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+}
+
+.mismatch {
+    color: var(--R);
+    border-bottom: 2px solid var(--R);
+}
+
+.match {
+    color: var(--mint);
+}
+
+.endings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0;
+}
+
+.endings span {
+    padding: 4px 7px;
+    background: #0E1B2B;
+    border: 1px solid var(--edge);
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.feedback {
+    animation: appear 0.25s ease-out;
+}
+
+.feedback-error {
+    color: var(--R);
+}
+
+/* ---------------------------
+   VERIFICATION
+---------------------------- */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 20px 0;
+}
+
+.stats > div {
+    background: #101E30;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    padding: 10px;
+}
+
+.stats strong {
+    display: block;
+    font-size: 26px;
+    margin-top: 3px;
+}
+
+.overlap {
+    display: grid;
+    grid-template-columns: repeat(5, 38px);
+    gap: 6px 0;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.band {
+    border: 1px solid var(--mint);
+    background: #193B42;
+    border-radius: 6px;
+    color: var(--mint);
+    font-size: 13px;
+    padding: 3px;
+}
+
+.success {
+    color: var(--mint);
+}
+
+/* ---------------------------
+   RESPONSIVE LAYOUT
+---------------------------- */
+
+@media (max-width: 850px) {
+
+    main {
+        grid-template-columns: 1fr;
+    }
+
+    .strip {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 0;
+    }
+
+    .strip > div {
+        padding: 0 12px;
+    }
+
+    .strip > div:nth-child(3) {
+        border: 0;
+    }
+
+    svg {
+        height: auto;
+        max-height: 345px;
+    }
+
+    section {
+        padding: 14px;
+    }
+
+    .choice {
+        padding: 8px;
+        gap: 8px;
+    }
+
+    small,
+    .tag {
+        font-size: 10px;
+        letter-spacing: 0.7px;
+    }
+
+    .legend {
+        gap: 10px;
+    }
+
+    header button {
+        padding: 8px;
+    }
+
+    .dots {
+        gap: 7px;
+    }
+
+    .dot {
+        width: 21px;
+        height: 21px;
+    }
+
+    .stats > div {
+        padding: 7px;
+    }
+
+    .choice small {
+        font-size: 9px;
+        letter-spacing: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  progress::-webkit-progress-value { transition: none }
-  *, *::before, *::after { animation: none !important; transition: none !important }
+
+    * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }
+
 </style>
 </head>
+
 <body>
-  <main>
-    <header>
-      <p class="eyebrow"><span class="beacon" aria-hidden="true"></span> Scientific Discovery</p>
-      <h1>Fluorescence Detector</h1>
-      <p class="intro">Detect this sequence, including overlapping occurrences.</p>
-    </header>
 
-    <section class="signature" aria-label="Required fluorescence signature">
-      <span class="eyebrow">Required signature</span>
-      <div id="signature"></div>
+<!-- HEADER -->
+
+<header>
+
+    <div>
+        <small>
+            Scientific Discovery · Guided Exercise III
+        </small>
+
+        <h1>Fluorescence Detector</h1>
+    </div>
+
+    <button id="reset">
+        ↺ Reset
+    </button>
+
+</header>
+
+
+<!-- SIGNAL STRIP -->
+
+<div id="signals" class="strip"></div>
+
+
+<!-- MAIN WORKSPACE -->
+
+<main>
+
+    <!-- LEFT PANEL -->
+
+    <section class="map">
+
+        <div class="row">
+
+            <h2>State diagram</h2>
+
+            <strong id="progress">
+                0 / 8 transitions
+            </strong>
+
+        </div>
+
+        <div class="track" id="track"></div>
+
+        <div id="diagram"
+             style="margin:auto 0">
+        </div>
+
+        <div class="legend">
+
+            <b style="--color:var(--R)">
+                Red
+            </b>
+
+            <b style="--color:var(--G)">
+                Green
+            </b>
+
+            <b style="--color:var(--mint)">
+                Active state
+            </b>
+
+        </div>
+
     </section>
 
-    <section class="diagram-card" aria-labelledby="diagram-title">
-      <div class="diagram-heading">
-        <h2 id="diagram-title">State diagram</h2>
-        <span id="progress-text"></span>
-      </div>
-      <progress id="progress" max="8" value="0" aria-label="Transitions completed"></progress>
-      <svg id="diagram" viewBox="0 0 500 300" role="img"></svg>
+
+    <!-- RIGHT PANEL -->
+
+    <section id="panel" aria-live="polite">
     </section>
 
-    <section id="exercise" aria-label="Design the next transition"></section>
-    <p id="announcement" class="sr-only" role="status" aria-atomic="true"></p>
-    <footer>
-      <button id="undo" class="secondary" type="button">↶ &nbsp; Undo</button>
-      <button id="restart" class="secondary" type="button">↻ &nbsp; Restart</button>
-    </footer>
-  </main>
+</main>
 
-  <script type="application/json" id="activity">/* ACTIVITY */</script>
-  <script>const {memories, steps, demo} = JSON.parse(document.querySelector('#activity').textContent);
-const exercise = document.querySelector('#exercise');
-const diagram = document.querySelector('#diagram');
-const undo = document.querySelector('#undo');
-const announcement = document.querySelector('#announcement');
-const stateNames = ['S0 – Start', 'S1', 'S2', 'S3 – Detected'];
-const positions = [[126, 87], [374, 87], [374, 218], [126, 218]];
 
-// Paths follow the fixed state layout. The diagonal bridge marks a crossing without a junction.
-const edgeRoutes = {
-  '0-1': ['M 161 87 H 337', 250, 71],
-  '0-0': ['M 99 66 C 48 10 25 99 90 91', 60, 53],
-  '1-1': ['M 401 66 C 452 10 475 99 410 91', 440, 53],
-  '1-2': ['M 407 99 C 451 122 451 184 408 205', 443, 152],
-  '2-3': ['M 341 207 Q 250 167 167 204', 253, 183],
-  '2-0': ['M 342 202 L 158 103', 213, 147],
-  '3-1': ['M 160 199 L 342 103', 287, 123, true],
-  '3-2': ['M 166 232 Q 250 271 341 232', 250, 249],
+<script>
+
+/* =========================================
+   1. DETECTOR CONFIGURATION
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+const memory = [
+    "",
+    "R",
+    "RG",
+    "RGR"
+];
+
+const lessons = [
+    "0R",
+    "1G",
+    "2R",
+    "3G",
+    "2G",
+    "0G",
+    "1R",
+    "3R"
+];
+
+/*
+    Moore State Machine
+
+    State    Red    Green    Output
+    S0       S1     S0       0
+    S1       S1     S2       0
+    S2       S3     S0       0
+    S3       S1     S2       1
+*/
+
+const target = {
+
+    "0R": 1,
+    "0G": 0,
+
+    "1R": 1,
+    "1G": 2,
+
+    "2R": 3,
+    "2G": 0,
+
+    "3R": 1,
+    "3G": 2
+
 };
 
-let step = 0;
-let wrongAnswer = null;
-let simulationIndex = -1;
-let simulationTimer = null;
+const stream = "RGRGR";
 
-const color = signal => signal ? 'red' : 'green';
-const letter = signal => signal ? 'R' : 'G';
-const pulse = (signal, extraClass = '') =>
-  `<span class="pulse ${color(signal)} ${extraClass}" role="img" aria-label="${color(signal)} light">${letter(signal)}</span>`;
-const memory = state => memories[state].map(signal => pulse(signal)).join('') ||
-  '<span class="empty" role="img" aria-label="No matched signals">∅</span>';
+const difficult = [
+    "2G",
+    "3G",
+    "1R",
+    "3R"
+];
 
-document.querySelector('#signature').innerHTML = memories[3]
-  .map(signal => pulse(signal)).join('<span aria-hidden="true">→</span>');
 
-function discoveredStates() {
-  return step === steps.length ? [0, 1, 2, 3] : steps[step].options;
+/* =========================================
+   2. EDUCATIONAL EXPLANATIONS
+========================================= */
+
+const reasons = {
+
+    "0R":
+        "Red matches the first signal. Keep R.",
+
+    "1G":
+        "RG matches the first two signals. " +
+        "One more Red completes the pattern.",
+
+    "2R":
+        "RGR is complete. The detector enters S3 " +
+        "and produces output 1.",
+
+    "3G":
+        "The previous pattern has been detected. " +
+        "The last two signals form RG, which can " +
+        "begin another RGR pattern.",
+
+    "2G":
+        "Neither G nor GG can begin the required " +
+        "pattern. No useful signals remain. " +
+        "Wait for a new Red.",
+
+    "0G":
+        "Green cannot start RGR. No useful signal " +
+        "has been received yet.",
+
+    "1R":
+        "The latest Red can begin a new RGR pattern. " +
+        "The previous Red is no longer needed.",
+
+    "3R":
+        "The previous pattern is complete. " +
+        "The newest Red begins another possible pattern."
+
+};
+
+
+/* =========================================
+   3. APPLICATION STATE
+========================================= */
+
+let built;
+let timer;
+let locked;
+let state;
+let position;
+let hits;
+
+const color = c => "var(--" + c + ")";
+
+
+/* =========================================
+   4. SIGNAL CIRCLES
+========================================= */
+
+function dot(c, cls = "") {
+
+    return `
+        <i
+            class="dot ${cls}"
+            style="--color:${color(c)}"
+        >
+            ${c}
+        </i>
+    `;
+
 }
 
-function renderDiagram(animateEdge = false) {
-  const edges = steps.slice(0, step);
-  const designState = steps[step]?.source;
-  const simulationState = simulationIndex >= 0 ? demo[simulationIndex - 1]?.state ?? 0 : null;
-  const edgeMarkup = edges.map(({source, destination, signal}, index) => {
-    const [path, x, y, bridge] = edgeRoutes[`${source}-${destination}`];
-    return `<g class="${color(signal)} ${animateEdge && index === step - 1 ? 'new-edge' : ''}" data-edge="${source}-${destination}">
-      <title>S${source} to S${destination} on ${color(signal)} light</title>
-      ${bridge ? `<path class="edge-gap" d="${path}"/>` : ''}
-      <path class="edge-line" d="${path}" marker-end="url(#arrow-${color(signal)})"/>
-      <circle class="edge-badge" cx="${x}" cy="${y}" r="11"/>
-      <text class="signal-letter" x="${x}" y="${y}">${letter(signal)}</text>
-    </g>`;
-  }).join('');
-  const nodes = discoveredStates().map(state => {
-    const [x, y] = positions[state];
-    const active = state === designState;
-    const simulated = state === simulationState;
-    const dots = memories[state].map((signal, index, list) => {
-      const offset = (index - (list.length - 1) / 2) * 19;
-      return `<circle class="${color(signal)}" fill="var(--signal)" cx="${offset}" cy="0" r="8.5"/>
-        <text class="signal-letter" x="${offset}" y="0">${letter(signal)}</text>`;
-    }).join('');
-    return `<g transform="translate(${x} ${y})" class="node ${active ? 'active' : ''} ${simulated ? 'simulated' : ''}" data-state="${state}">
-      ${state === 3 ? '<circle class="node-ring" r="38"/>' : ''}
-      <circle class="node-outline" r="33"/>
-      ${dots || '<text class="empty" x="0" y="0">∅</text>'}
-      <text class="node-label" x="0" y="47">${stateNames[state]}</text>
-      ${active || simulated ? `<text class="state-tag" x="0" y="-49">${active ? 'CURRENT STATE' : 'TEST STATE'}</text>` : ''}
-    </g>`;
-  }).join('');
-  const stateDescription = discoveredStates().map(state =>
-    `${stateNames[state]} remembers ${memories[state].map(color).join(', ') || 'no pulses'}`);
-  const edgeDescription = edges.map(({source, destination, signal}) =>
-    `S${source} to S${destination} on ${color(signal)}`);
-  diagram.setAttribute('aria-label', [
-    ...stateDescription,
-    ...edgeDescription,
-    designState !== undefined ? `Current state S${designState}` : '',
-    simulationState !== null ? `Test state S${simulationState}` : '',
-  ].filter(Boolean).join('. '));
-  diagram.innerHTML = `<defs>${['red', 'green'].map(name =>
-    `<marker id="arrow-${name}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path fill="var(--${name})" d="M 0 0 L 10 5 L 0 10 Z"/>
-    </marker>`).join('')}</defs>${edgeMarkup}${nodes}`;
-}
 
-function renderQuestion() {
-  const {source, signal, options, creates, hint} = steps[step];
-  exercise.innerHTML = `
-    <div class="memory-row">
-      <div class="info"><p class="eyebrow">Current memory · S${source}</p>
-        <div class="signal-row">${memory(source)}</div></div>
-      <div class="info"><p class="eyebrow">New incoming signal</p>
-        <div class="signal-row">${pulse(signal)}<span class="signal-name">${signal ? 'Red' : 'Green'} light</span></div></div>
-    </div>
-    <h2 class="question" tabindex="-1">Where should the arrow go?</h2>
-    <div class="options">
-      ${options.map(state => `<button type="button" class="option" data-answer="${state}">
-        <span><span class="icon" aria-hidden="true">${state === source ? '↺' : '→'}</span>${state === source ? 'Stay in' : 'Go to'} S${state}</span>
-        <span class="memory">${memory(state)}</span></button>`).join('')}
-      ${creates ? '<button type="button" class="option create" data-answer="new"><span><span class="icon" aria-hidden="true">＋</span>Create a new state</span></button>' : ''}
-    </div>
-    <p class="feedback" role="status" hidden></p>
-    <button class="hint-button" type="button" aria-controls="hint" aria-expanded="false">Need a hint?</button>
-    <p class="hint" id="hint" hidden>${hint}</p>`;
-}
+function dots(
+    sequence,
+    newAt = -1,
+    keep = null,
+    future = sequence.length
+) {
 
-function renderComplete() {
-  exercise.innerHTML = `
-    <div class="complete">
-      <h2 tabindex="-1">Detector successfully designed!</h2>
-      <p class="summary"><span>4 states</span><span>8 transitions</span><span>Overlapping detection supported</span></p>
-      <button class="test-button" type="button">Test detector</button>
-      <div class="demo" hidden>
-        <div class="demo-pulses"></div>
-        <p class="demo-status" role="status" aria-atomic="true"></p>
-      </div>
-    </div>`;
-}
+    let content = "";
 
-function render(animateEdge = false, focusHeading = false) {
-  document.querySelector('#progress').value = step;
-  document.querySelector('#progress-text').textContent = `${step} / ${steps.length} transitions`;
-  undo.disabled = step === 0;
-  renderDiagram(animateEdge);
-  if (step === steps.length) renderComplete();
-  else renderQuestion();
-  if (focusHeading) exercise.querySelector('h2').focus({preventScroll: true});
-}
+    [...sequence].forEach((c, i) => {
 
-function submitAnswer(button) {
-  const question = steps[step];
-  const answer = button.dataset.answer;
-  const correct = question.creates ? 'new' : String(question.destination);
-  if (answer !== correct) {
-    wrongAnswer?.removeAttribute('aria-invalid');
-    wrongAnswer = button;
-    button.setAttribute('aria-invalid', 'true');
-    const feedback = exercise.querySelector('.feedback');
-    feedback.hidden = false;
-    feedback.textContent = 'Not quite. Think about which part of the required signature is still matched.';
-    return;
-  }
-  wrongAnswer = null;
-  step += 1;
-  render(true, true);
-  announcement.textContent = step === steps.length
-    ? 'All eight transitions completed.'
-    : `Transition ${step} added. Current state S${steps[step].source}, incoming ${color(steps[step].signal)} light.`;
-}
+        let classes = [];
 
-function stopDemo() {
-  clearTimeout(simulationTimer);
-  simulationTimer = null;
-  simulationIndex = -1;
-}
+        if (i === newAt) {
+            classes.push("new");
+        }
 
-function runDemo(button) {
-  stopDemo();
-  const panel = exercise.querySelector('.demo');
-  const pulses = panel.querySelector('.demo-pulses');
-  const status = panel.querySelector('.demo-status');
-  panel.hidden = false;
-  button.textContent = 'Testing…';
-  button.disabled = true;
-  simulationIndex = 0;
-  let detections = 0;
+        if (i >= future) {
 
-  function advance() {
-    const pulseIndex = simulationIndex - 1;
-    const finished = pulseIndex === demo.length;
-    const arrived = demo[pulseIndex];
-    if (arrived?.detected) detections += 1;
-    pulses.innerHTML = demo.map(({signal}, index) => {
-      const style = finished && index === 2 ? 'shared'
-        : index === pulseIndex ? 'arrived'
-        : index > pulseIndex ? 'pending' : '';
-      return pulse(signal, style);
-    }).join('');
-    if (finished) {
-      status.textContent = `${detections} detections. The middle red pulse belongs to both matches.`;
-      button.textContent = 'Test again';
-      button.disabled = false;
-      stopDemo();
-    } else {
-      status.textContent = arrived
-        ? `Test pulse ${simulationIndex} of ${demo.length} · S${arrived.state} · ${detections} ${detections === 1 ? 'detection' : 'detections'}`
-        : 'Detector test · starting in S0';
-      simulationTimer = setTimeout(() => {
-        simulationIndex += 1;
-        advance();
-      }, 620);
+            classes.push("future");
+
+        } else if (keep !== null) {
+
+            if (i < future - keep) {
+
+                classes.push("lost");
+
+            } else if (i !== newAt) {
+
+                classes.push("kept");
+
+            }
+        }
+
+        content += dot(c, classes.join(" "));
+
+    });
+
+    if (sequence.length === 0) {
+
+        content = `
+            <span style="color:var(--dim)">
+                Empty
+            </span>
+        `;
+
     }
-    renderDiagram();
-  }
-  advance();
+
+    return `
+        <div class="dots">
+            ${content}
+        </div>
+    `;
+
 }
 
-exercise.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  if (button.hasAttribute('data-answer')) submitAnswer(button);
-  if (button.classList.contains('hint-button')) {
-    const hint = exercise.querySelector('#hint');
-    hint.hidden = !hint.hidden;
-    button.setAttribute('aria-expanded', String(!hint.hidden));
-    button.textContent = hint.hidden ? 'Need a hint?' : 'Hide hint';
-  }
-  if (button.classList.contains('test-button')) runDemo(button);
-});
 
-function restore(targetStep) {
-  stopDemo();
-  wrongAnswer = null;
-  step = targetStep;
-  render(false, true);
-  announcement.textContent = `${step} of ${steps.length} transitions completed. Current state S${steps[step].source}.`;
+function strip(items) {
+
+    $("signals").innerHTML = items.map(
+        ([name, value]) => `
+
+            <div>
+
+                <div class="tag">
+                    ${name}
+                </div>
+
+                ${value}
+
+            </div>
+
+        `
+    ).join("");
+
 }
 
-undo.addEventListener('click', () => restore(step - 1));
-document.querySelector('#restart').addEventListener('click', () => restore(0));
-render();
 
-// Streamlit's HTML iframe is same-origin. Let the outer page handle scrolling.
-const main = document.querySelector('main');
-const signature = document.querySelector('.signature');
-const hostFrame = window.frameElement;
-const scroller = hostFrame?.closest('[data-testid="stMain"]');
+/* =========================================
+   5. STATE DIAGRAM GEOMETRY
+========================================= */
 
-function pinSignature() {
-  if (!scroller) return;
-  const top = scroller.getBoundingClientRect().top - hostFrame.getBoundingClientRect().top;
-  const offset = Math.max(0, top - signature.offsetTop);
-  const limit = main.clientHeight - signature.offsetTop - signature.offsetHeight;
-  signature.style.transform = `translateY(${Math.min(offset, limit)}px)`;
+/*
+        S0 ---------------- S1
+         |                  |
+         |                  |
+         |                  |
+        S3 ---------------- S2
+*/
+
+const points = [
+
+    [125, 83],
+    [395, 83],
+    [395, 281],
+    [125, 281]
+
+];
+
+
+/*
+    Eight independent transition paths.
+*/
+
+const paths = {
+
+    // S0 to S1
+    "0R": "M177 83 H343",
+
+    // S1 to S2
+    "1G": "M395 135 V229",
+
+    // S2 to S3
+    "2R": "M343 266 H177",
+
+    // S3 to S2
+    "3G": "M177 296 H343",
+
+    // S2 to S0
+    "2G": "M353 250 L167 114",
+
+    // S3 to S1
+    "3R": "M167 250 L353 114",
+
+    // S0 self-loop
+    "0G": "M88 46 C-5 -14 -5 180 81 111",
+
+    // S1 self-loop
+    "1R": "M432 46 C525 -14 525 180 439 111"
+
+};
+
+
+/* =========================================
+   6. DRAW STATE MACHINE
+========================================= */
+
+function draw(active, edge = null) {
+
+    const n = built.size;
+
+    $("progress").textContent =
+        n + " / 8 transitions";
+
+
+    // Progress indicator
+
+    $("track").innerHTML = lessons.map(
+        (_, i) => `
+
+            <i class="${i < n ? "done" : ""}"></i>
+
+        `
+    ).join("");
+
+
+    // SVG container
+
+    let svg = `
+
+        <svg
+            viewBox="0 0 520 350"
+            role="img"
+            aria-label="State diagram. Active state S${active}"
+        >
+
+        <defs>
+
+    `;
+
+
+    // Red and Green arrowheads
+
+    for (const c of "RG") {
+
+        svg += `
+
+            <marker
+                id="${c}"
+                markerWidth="12"
+                markerHeight="12"
+                refX="11"
+                refY="6"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+            >
+
+                <path
+                    d="M0 0 L12 6 L0 12Z"
+                    fill="${color(c)}"
+                />
+
+            </marker>
+
+        `;
+
+    }
+
+    svg += "</defs>";
+
+
+    // Draw the highlighted edge last
+
+    const orderedEdges = [...built.keys()].sort(
+        (a, b) => (a === edge) - (b === edge)
+    );
+
+
+    // Constructed transitions only
+
+    for (const k of orderedEdges) {
+
+        const c = k[1];
+
+        const highlighted = k === edge;
+
+        const width = highlighted ? 5 : 2.6;
+
+        const opacity =
+            !edge || highlighted ? 1 : 0.64;
+
+        svg += `
+
+            <path
+                d="${paths[k]}"
+                fill="none"
+                stroke="${color(c)}"
+                stroke-width="${width}"
+                stroke-linecap="round"
+                opacity="${opacity}"
+                marker-end="url(#${c})"
+            >
+
+                <title>
+                    S${k[0]} +
+                    ${c === "R" ? "Red" : "Green"}
+                    → S${built.get(k)}
+                </title>
+
+            </path>
+
+        `;
+
+    }
+
+
+    // Only display states that have been created
+
+    const visibleStates = new Set([
+        0,
+        ...built.values()
+    ]);
+
+
+    for (const i of visibleStates) {
+
+        const [x, y] = points[i];
+
+        const sequence = memory[i];
+
+        const isActive = i === active;
+
+        const strokeColor =
+            isActive ? "#8AE1D2" : "#7798B3";
+
+        const fillColor =
+            isActive ? "#194348" : "#101E30";
+
+
+        svg += `
+
+            <g
+                transform="translate(${x} ${y})"
+                text-anchor="middle"
+                fill="#E0EDF5"
+                stroke="${strokeColor}"
+            >
+
+        `;
+
+
+        // Circular state
+
+        svg += `
+
+            <circle
+                r="45"
+                fill="${fillColor}"
+                stroke-width="${isActive ? 3 : 2}"
+            />
+
+        `;
+
+
+        // Double circle for detection state
+
+        if (i === 3) {
+
+            svg += `
+
+                <circle
+                    r="39"
+                    fill="none"
+                    stroke-width="1.5"
+                />
+
+            `;
+
+        }
+
+
+        // State identifier
+
+        svg += `
+
+            <text
+                stroke="none"
+                y="${i === 0 ? 7 : -2}"
+                font-size="21"
+                font-weight="650"
+            >
+                S${i}
+            </text>
+
+        `;
+
+
+        // Memory signal circles inside the node
+
+        [...sequence].forEach((c, j) => {
+
+            const cx =
+                (j - (sequence.length - 1) / 2) * 17;
+
+            svg += `
+
+                <circle
+                    stroke="none"
+                    cy="16"
+                    cx="${cx}"
+                    r="6.5"
+                    fill="${color(c)}"
+                />
+
+            `;
+
+        });
+
+
+        svg += "</g>";
+
+    }
+
+
+    svg += "</svg>";
+
+    $("diagram").innerHTML = svg;
+
 }
 
-new ResizeObserver(() => {
-  if (hostFrame) hostFrame.style.height = `${Math.ceil(main.getBoundingClientRect().height) + 2}px`;
-  pinSignature();
-}).observe(main);
 
-scroller?.addEventListener('scroll', pinSignature, {passive: true});
-window.addEventListener('pagehide', () => scroller?.removeEventListener('scroll', pinSignature));
+/* =========================================
+   7. PATTERN COMPARISON
+========================================= */
+
+function compare(sequence, k, answered, correct) {
+
+    function comparisonRow(label, signals) {
+
+        let html = `<span>${label}</span>`;
+
+        [...signals].forEach((c, i) => {
+
+            const isNew =
+                label === "Combined" &&
+                i === signals.length - 1;
+
+            html += dot(c, isNew ? "new" : "");
+
+        });
+
+        html += "<b></b>".repeat(
+            4 - signals.length
+        );
+
+        return html;
+
+    }
+
+
+    let result = `
+
+        <div class="compare">
+
+            ${comparisonRow("Required", "RGR")}
+
+            ${comparisonRow("Combined", sequence)}
+
+    `;
+
+
+    // Special comparison for RGG
+
+    if (k === "2G") {
+
+        result += `
+
+            <span>Match</span>
+
+            <b class="match">✓</b>
+
+            <b class="match">✓</b>
+
+            <b class="mismatch">×</b>
+
+            <b></b>
+
+        `;
+
+    }
+
+    result += "</div>";
+
+
+    // Guidance before answering
+
+    if (!answered) {
+
+        const hints = {
+
+            "2G":
+                "Check the last three, two and one " +
+                "signals. Can any of these endings " +
+                "start RGR?",
+
+            "3G":
+                "The first RGR is complete. " +
+                "Can its final Red also start " +
+                "the next match?",
+
+            "1R":
+                "Which Red could still be followed " +
+                "by Green?",
+
+            "3R":
+                "The first RGR is complete. " +
+                "Which Red could start another match?"
+
+        };
+
+        result += `
+
+            <div style="color:var(--dim)">
+
+                ${
+                    hints[k] ||
+                    "Find the longest ending that " +
+                    "matches the start of RGR."
+                }
+
+            </div>
+
+        `;
+
+        return result;
+
+    }
+
+
+    /* -------------------------------------
+       CASE A: RG + GREEN = RGG
+    ------------------------------------- */
+
+    if (k === "2G") {
+
+        result += `
+
+            <div class="endings">
+
+                <span>RGG ≠ RGR</span>
+
+                <span>GG ≠ RG</span>
+
+                <span>G ≠ R</span>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* -------------------------------------
+       CASE B: RGR + GREEN = RGRG
+    ------------------------------------- */
+
+    if (k === "3G") {
+
+        result += `
+
+            <div
+                class="overlap"
+                style="margin:5px 0 9px"
+            >
+
+                <div>${dot("R")}</div>
+
+                <div>${dot("G")}</div>
+
+                <div>${dot("R", "kept")}</div>
+
+                <div>${dot("G", "new")}</div>
+
+                <div></div>
+
+                <div
+                    class="band"
+                    style="grid-column:1/4"
+                >
+                    Detected
+                </div>
+
+                <div
+                    class="band"
+                    style="grid-column:3/5"
+                >
+                    Keep RG
+                </div>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* -------------------------------------
+       CASE C: R + RED = RR
+    ------------------------------------- */
+
+    if (k === "1R") {
+
+        result += `
+
+            <div class="endings">
+
+                <span>RR ≠ RG</span>
+
+                <span>Keep the newest R</span>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* -------------------------------------
+       CASE D: RGR + RED = RGRR
+    ------------------------------------- */
+
+    if (k === "3R") {
+
+        result += `
+
+            <div class="endings">
+
+                <span>RGR completed</span>
+
+                <span>New beginning: R</span>
+
+            </div>
+
+        `;
+
+    }
+
+
+    // Answer feedback
+
+    const feedbackTitle = correct
+        ? '<strong>Correct. </strong>'
+        : '<strong class="feedback-error">Try again. </strong>';
+
+
+    result += `
+
+        <div class="feedback">
+
+            ${feedbackTitle}
+
+            ${reasons[k]}
+
+        </div>
+
+    `;
+
+    return result;
+
+}
+
+
+/* =========================================
+   8. QUESTION PANEL
+========================================= */
+
+function question(k, choice = null) {
+
+    const from = Number(k[0]);
+
+    const c = k[1];
+
+    const sequence = memory[from] + c;
+
+    const destination = target[k];
+
+    const correct = choice === destination;
+
+
+    // Display independent transition scenario
+
+    strip([
+
+        [
+            "Required signature",
+            dots("RGR")
+        ],
+
+        [
+            "S" + from + " · Previous memory",
+            dots(memory[from])
+        ],
+
+        [
+            "New signal",
+            dots(c, 0)
+        ],
+
+        [
+            "Combined sequence",
+            dots(
+                sequence,
+                sequence.length - 1,
+                correct
+                    ? memory[destination].length
+                    : null
+            )
+        ]
+
+    ]);
+
+
+    // Highlight the correct active state
+
+    draw(
+        correct ? destination : from,
+        correct ? k : null
+    );
+
+
+    // Available states
+
+    const known = new Set([
+        0,
+        ...built.values()
+    ]);
+
+
+    // Create selectable state cards
+
+    const cards = memory.map((signals, i) => {
+
+        // Allow creation of one new state at a time
+
+        if (i > known.size) {
+            return "";
+        }
+
+        let className = "choice";
+
+        if (choice === i) {
+
+            className += correct
+                ? " right"
+                : " wrong";
+
+        }
+
+
+        const miniSignals = [...signals].map(
+
+            value => `
+
+                <i
+                    style="--color:${color(value)}"
+                ></i>
+
+            `
+
+        ).join("");
+
+
+        const createLabel = known.has(i)
+            ? ""
+            : "<small>Create</small>";
+
+
+        return `
+
+            <button
+
+                data-id="${i}"
+
+                class="${className}"
+
+                ${correct ? "disabled" : ""}
+
+                aria-label="S${i}, ${signals || "empty"}"
+
+            >
+
+                <span
+                    class="mini ${i === 3 ? "double" : ""}"
+                >
+
+                    ${miniSignals || "∅"}
+
+                </span>
+
+                S${i}
+
+                ${createLabel}
+
+            </button>
+
+        `;
+
+    }).join("");
+
+
+    // Render question
+
+    $("panel").innerHTML = `
+
+        <h2>
+            Which state should come next?
+        </h2>
+
+        <p>
+            Keep the ending that matches the
+            beginning of the required pattern.
+        </p>
+
+        <div class="grid">
+
+            ${cards}
+
+        </div>
+
+        <div class="note">
+
+            ${
+                compare(
+                    sequence,
+                    k,
+                    choice !== null,
+                    correct
+                )
+            }
+
+        </div>
+
+    `;
+
+}
+
+
+/* =========================================
+   9. ANSWER HANDLING
+========================================= */
+
+$("panel").onclick = event => {
+
+    const button = event.target.closest("button");
+
+    if (!button || locked || event.detail > 1) {
+        return;
+    }
+
+
+    // Repeat verification
+
+    if (button.id === "again") {
+
+        verify();
+
+        return;
+
+    }
+
+
+    const k = lessons[built.size];
+
+    const selected = Number(button.dataset.id);
+
+
+    // Incorrect response
+
+    if (selected !== target[k]) {
+
+        question(k, selected);
+
+        return;
+
+    }
+
+
+    // Correct response
+
+    locked = true;
+
+
+    // Add transition only after a correct answer
+
+    built.set(k, selected);
+
+
+    // Show animation and explanation
+
+    question(k, selected);
+
+
+    // Give difficult transitions more reading time
+
+    const delay = difficult.includes(k)
+        ? 3950
+        : 1850;
+
+
+    clearTimeout(timer);
+
+    timer = setTimeout(() => {
+
+        if (built.size === 8) {
+
+            verify();
+
+            return;
+
+        }
+
+        locked = false;
+
+        question(lessons[built.size]);
+
+    }, delay);
+
+};
+
+
+/* =========================================
+   10. MOORE MACHINE EXECUTION
+========================================= */
+
+function step(machine, previous, signal) {
+
+    const key = previous + signal;
+
+    const next = machine.get(key);
+
+    if (next === undefined) {
+
+        throw new Error(
+            "Missing transition " + key
+        );
+
+    }
+
+    return {
+
+        key: key,
+
+        next: next,
+
+        output: Number(next === 3)
+
+    };
+
+}
+
+
+/* =========================================
+   11. AUTOMATIC VERIFICATION
+========================================= */
+
+function verify() {
+
+    clearTimeout(timer);
+
+    locked = true;
+
+    state = 0;
+
+    position = 0;
+
+    hits = [];
+
+
+    // Start the actual constructed detector
+
+    transmit();
+
+}
+
+
+/* =========================================
+   12. TRANSMIT ONE SIGNAL
+========================================= */
+
+function transmit() {
+
+    const signal = stream[position];
+
+
+    // Execute the transition built by the learner
+
+    const result = step(
+        built,
+        state,
+        signal
+    );
+
+    const key = result.key;
+
+    const output = result.output;
+
+
+    // Update active state and signal position
+
+    state = result.next;
+
+    position++;
+
+
+    // Record actual detections
+
+    if (output === 1) {
+
+        hits.push(position);
+
+    }
+
+
+    const end = position === stream.length;
+
+
+    // Continuous verification signal stream
+
+    strip([
+
+        [
+            "Required signature",
+            dots("RGR")
+        ],
+
+        [
+            "Useful memory",
+            dots(memory[state])
+        ],
+
+        [
+            "New signal",
+            dots(signal, 0)
+        ],
+
+        [
+            "Signal stream",
+            dots(
+                stream,
+                position - 1,
+                null,
+                position
+            )
+        ]
+
+    ]);
+
+
+    // Highlight the active transition and state
+
+    draw(state, key);
+
+
+    // Identify overlapping detections
+
+    const overlap = hits.some(
+
+        (value, i) =>
+            i > 0 &&
+            value - hits[i - 1] === 2
+
+    );
+
+
+    const success =
+        end &&
+        overlap &&
+        output === 1 &&
+        hits.length === 2;
+
+
+    // Statistics
+
+    const stats = [
+
+        ["State", "S" + state],
+
+        ["Output", output],
+
+        ["Detections", hits.length]
+
+    ].map(
+
+        ([name, value]) => `
+
+            <div>
+
+                <div class="tag">
+                    ${name}
+                </div>
+
+                <strong>
+                    ${value}
+                </strong>
+
+            </div>
+
+        `
+
+    ).join("");
+
+
+    // Continuous received signals
+
+    const signalDisplay = [...stream].map(
+
+        (value, i) => {
+
+            let cls = "";
+
+            if (i >= position) {
+
+                cls = "future";
+
+            } else if (overlap && i === 2) {
+
+                cls = "kept";
+
+            }
+
+            return `
+
+                <div>
+                    ${dot(value, cls)}
+                </div>
+
+            `;
+
+        }
+
+    ).join("");
+
+
+    // Detection bands generated from actual hits
+
+    const detectionBands = hits.map(
+
+        (value, i) => `
+
+            <div
+
+                class="band"
+
+                style="
+                    grid-row:${i + 2};
+                    grid-column:${value - 2} / span 3;
+                "
+
+            >
+
+                Signals ${value - 2}–${value}
+
+            </div>
+
+        `
+
+    ).join("");
+
+
+    // Context-sensitive verification explanation
+
+    let explanation = "";
+
+    if (overlap) {
+
+        explanation =
+            "The middle Red (signal 3) ends the " +
+            "first RGR and starts the second. " +
+            "It belongs to both detections.";
+
+    } else if (output === 1) {
+
+        explanation =
+            "RGR detected. Its last Red can start " +
+            "another match.";
+
+    } else {
+
+        explanation =
+            "S" + key[0] +
+            " + " +
+            (signal === "R" ? "Red" : "Green") +
+            " → S" + state +
+            ". Output is 1 only in S3.";
+
+    }
+
+
+    // Verification heading
+
+    let heading = "Testing the detector";
+
+    if (success) {
+
+        heading = "Detector successfully designed!";
+
+    } else if (end) {
+
+        heading = "Verification finished";
+
+    }
+
+
+    // Render verification panel
+
+    $("panel").innerHTML = `
+
+        <small>
+            Verification · ${position} / ${stream.length}
+        </small>
+
+        <h2 class="${success ? "success" : ""}">
+
+            ${heading}
+
+        </h2>
+
+        <div class="stats">
+
+            ${stats}
+
+        </div>
+
+        <div class="note">
+
+            Overlapping detections
+
+        </div>
+
+        <div class="overlap">
+
+            ${signalDisplay}
+
+            ${detectionBands}
+
+        </div>
+
+        <p>
+
+            ${explanation}
+
+        </p>
+
+        ${
+            end
+                ? '<button id="again">↻ Test Again</button>'
+                : ""
+        }
+
+    `;
+
+
+    // Continue transmitting automatically
+
+    if (end) {
+
+        locked = false;
+
+    } else {
+
+        timer = setTimeout(
+            transmit,
+            1450
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   13. RESET EXERCISE
+========================================= */
+
+function reset() {
+
+    // Cancel automatic progression or verification
+
+    clearTimeout(timer);
+
+    timer = null;
+
+
+    // Remove constructed transitions
+
+    built = new Map();
+
+
+    // Restore initial state
+
+    locked = false;
+
+    state = 0;
+
+    position = 0;
+
+    hits = [];
+
+
+    // Display the first question
+
+    question(lessons[0]);
+
+}
+
+
+/* =========================================
+   14. AUTOMATED LOGIC TESTS
+========================================= */
+
+function runLogicTests() {
+
+    const testMachine = new Map(
+        Object.entries(target)
+    );
+
+    const tests = [
+
+        ["RGR", 1],
+
+        ["RGG", 0],
+
+        ["RRGR", 1],
+
+        ["RGRGR", 2],
+
+        ["RGRRGR", 2],
+
+        ["GGG", 0]
+
+    ];
+
+
+    for (const [sequence, expected] of tests) {
+
+        let current = 0;
+
+        let detections = 0;
+
+
+        for (const signal of sequence) {
+
+            const result = step(
+                testMachine,
+                current,
+                signal
+            );
+
+            current = result.next;
+
+            detections += result.output;
+
+        }
+
+
+        console.assert(
+
+            detections === expected,
+
+            `Test failed for ${sequence}. ` +
+            `Expected ${expected}, ` +
+            `received ${detections}.`
+
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   15. INITIALIZE APPLICATION
+========================================= */
+
+$("reset").onclick = reset;
+
+runLogicTests();
+
+reset();
+
 </script>
+
 </body>
 </html>
 """
 
-st.set_page_config(**PAGE_CONFIG)
-st.markdown(PAGE_CSS, unsafe_allow_html=True)
-activity_json = json.dumps(activity_data()).replace("<", "\\u003c")
-html(DOCUMENT.replace("/* ACTIVITY */", activity_json), height=900, scrolling=False)
+
+# -----------------------------------------
+# DISPLAY APPLICATION IN STREAMLIT
+# -----------------------------------------
+
+# Current Streamlit versions
+if hasattr(st, "iframe"):
+
+    st.iframe(
+        exercise,
+        height="content",
+    )
+
+# Compatibility with older Streamlit versions
+else:
+
+    from streamlit.components.v1 import html
+
+    html(
+        exercise,
+        height=700,
+        scrolling=True,
+    )

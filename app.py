@@ -1,5 +1,3 @@
-"""Fluorescence Detector — Guided Exercise III."""
-
 import streamlit as st
 
 st.set_page_config(
@@ -11,91 +9,104 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .stApp, [data-testid="stHeader"] {
+
+    .stApp,
+    [data-testid="stHeader"] {
         background: #0E1725;
     }
 
-    [data-testid="stMainBlockContainer"],
     .block-container {
-        max-width: 1220px;
+        max-width: 1224px;
         padding: 3.6rem 12px 0;
     }
+
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-exercise = r"""
+
+page = r"""
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
+
 <meta charset="UTF-8">
+
 <meta name="viewport"
       content="width=device-width, initial-scale=1.0">
 
 <style>
 
+/* =========================================
+   1. SCIENTIFIC DARK THEME
+========================================= */
+
 * {
     box-sizing: border-box;
 }
 
-:root {
-    --background: #0E1725;
-    --panel: #152538;
-    --edge: #30485D;
-    --ink: #E0EDF5;
-    --dim: #A6BDD0;
-    --mint: #8AE1D2;
+body {
+    margin: 0;
+    background: #0E1725;
+    color: #E0EDF5;
+
+    font-family:
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        sans-serif;
+
+    font-size: 14px;
+    line-height: 1.4;
+
     --R: #F36D7D;
     --G: #46D3A0;
+    --a: #8AE1D2;
+    --b: #30485D;
+    --d: #9BB2C6;
     --gold: #E6B66E;
+    --blue: #78AAFF;
+    --panel: #152538;
 }
 
-body {
-    margin: 0 auto;
-    max-width: 1180px;
-    background: var(--background);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, sans-serif;
-    font-size: 15px;
-    line-height: 1.4;
-}
+
+/* =========================================
+   2. GENERAL LAYOUT
+========================================= */
 
 header,
+footer,
 .row,
-.pair,
-button,
+#strip,
 .dots,
-.strip,
-.choice {
+button,
+.node {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
 header,
-.row {
+footer,
+.row,
+#strip {
     justify-content: space-between;
 }
 
-header {
-    margin: 6px 0 15px;
-}
-
 small,
-.tag {
+label {
+    display: block;
+    color: var(--d);
     font-size: 11px;
-    font-weight: 700;
-    line-height: 1.4;
-    letter-spacing: 1.35px;
+    letter-spacing: 1px;
     text-transform: uppercase;
-    color: var(--dim);
 }
 
 small,
 strong {
-    color: var(--mint);
+    color: var(--a);
 }
 
 h1,
@@ -105,30 +116,89 @@ p {
 }
 
 h1 {
-    font-size: clamp(23px, 3vw, 31px);
-    letter-spacing: -1px;
+    font-size: 26px;
+    letter-spacing: -0.7px;
     font-weight: 700;
 }
 
 h2 {
-    font-size: 20px;
-    letter-spacing: -0.4px;
+    font-size: 16px;
+    font-weight: 650;
 }
 
 p {
-    color: var(--dim);
-    margin: 4px 0 12px;
+    margin: 5px 0 10px;
+    color: #BED0DE;
 }
+
+section,
+#strip {
+    background: var(--panel);
+    border: 1px solid var(--b);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+section {
+    min-width: 0;
+}
+
+
+/* =========================================
+   3. SIGNAL INFORMATION STRIP
+========================================= */
+
+#strip {
+    margin: 10px 0;
+    padding: 10px 16px;
+}
+
+#strip > div + div {
+    border-left: 1px solid var(--b);
+    padding-left: 20px;
+}
+
+#strip .dots {
+    margin-top: 5px;
+    min-height: 28px;
+}
+
+.dots {
+    gap: 8px;
+}
+
+
+/* =========================================
+   4. MAIN WORKSPACE
+========================================= */
+
+main,
+.cards {
+    display: grid;
+    grid-template-columns: 56fr 44fr;
+    gap: 10px;
+}
+
+.cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin: 12px 0;
+}
+
+
+/* =========================================
+   5. BUTTONS
+========================================= */
 
 button {
     color: inherit;
     background: #101E30;
-    border: 1px solid #425D74;
-    padding: 9px 16px;
+    border: 1px solid #446077;
+    border-radius: 8px;
     font: 600 14px system-ui;
-    border-radius: 9px;
+    padding: 8px 14px;
     cursor: pointer;
-    justify-content: center;
+
     transition:
         background 0.18s,
         border-color 0.18s,
@@ -137,84 +207,119 @@ button {
 
 button:hover:enabled,
 button:focus-visible,
-.right {
-    border-color: var(--mint);
+.yes {
+    border-color: var(--a);
     background: #193B42;
 }
 
 button:hover:enabled {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
 }
 
 button:disabled {
     cursor: default;
 }
 
-button.wrong {
+button.no {
     border-color: var(--R);
     background: #382631;
 }
 
-button.right {
-    border-color: var(--mint);
+button.yes {
+    border-color: var(--a);
     background: #193B42;
-    box-shadow: inset 0 0 0 1px var(--mint);
 }
 
-section,
-.strip {
-    background: var(--panel);
-    border: 1px solid var(--edge);
-    border-radius: 14px;
-    padding: 18px 20px;
+#start,
+#again {
+    background: #193B42;
+    border-color: var(--a);
+    color: var(--a);
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 650;
+    justify-content: center;
 }
 
-/* ---------------------------
-   SIGNAL VISUALIZATION
----------------------------- */
 
-.strip {
-    gap: 0;
-    margin-bottom: 14px;
-    padding: 14px 0;
+/* =========================================
+   6. SELECTABLE STATE CARDS
+========================================= */
+
+.cards button {
+    padding: 7px 12px;
+    gap: 13px;
+    font-size: 16px;
 }
 
-.strip > div {
-    flex: 1;
-    padding: 0 24px;
-}
-
-.strip > div + div {
-    border-left: 1px solid var(--edge);
-}
-
-.strip > div:last-child {
-    flex: 1.25;
-}
-
-.dots {
-    gap: 9px;
-    min-height: 32px;
-    margin-top: 5px;
-}
-
-.dot {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    flex-shrink: 0;
+.node {
+    border: 1px solid #ACC6DC;
     border-radius: 50%;
-    background: var(--color);
-    color: #091725;
-    font: bold 13px system-ui;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    justify-content: center;
+    gap: 2px;
 }
+
+.node i {
+    width: 7px;
+    height: 7px;
+    font-size: 0;
+}
+
+.double {
+    outline: 1px solid #ACC6DC;
+    outline-offset: 2px;
+}
+
+.cards small {
+    margin-left: auto;
+    font-size: 10px;
+}
+
+
+/* =========================================
+   7. SIGNAL CIRCLES
+========================================= */
+
+i {
+    display: grid;
+    place-items: center;
+
+    width: 22px;
+    height: 22px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    background: var(--c);
+
+    color: #091725;
+
+    font: bold 12px system-ui;
+}
+
+
+/* Future signal positions */
+
+.blank {
+    border: 1px dashed #60798F;
+    background: transparent;
+}
+
+
+/* Newly arriving signal */
 
 .new {
     outline: 2px solid var(--gold);
-    outline-offset: 3px;
-    box-shadow: 0 0 11px #E6B66E77;
+    outline-offset: 2px;
+    box-shadow: 0 0 7px #E6B66E55;
 }
+
+
+/* Discarded signals */
 
 @keyframes fade {
     from {
@@ -222,188 +327,101 @@ section,
     }
 
     to {
-        opacity: 0.24;
+        opacity: 0.22;
     }
 }
 
 .lost {
-    animation: fade 0.65s forwards;
+    animation: fade 0.55s forwards;
 }
 
-.kept {
-    box-shadow:
-        0 0 0 2px var(--panel),
-        0 0 0 3px var(--mint);
+
+/* Retained useful memory */
+
+.keep {
+    box-shadow: 0 0 0 2px var(--a);
 }
 
-.future {
-    opacity: 0.30;
+
+/* Mismatch indication */
+
+.mismatch {
+    border-bottom: 3px solid white;
 }
 
-/* ---------------------------
-   MAIN WORKSPACE
----------------------------- */
-
-main {
-    display: grid;
-    grid-template-columns: 56fr 44fr;
-    gap: 14px;
+.bad {
+    color: var(--R);
 }
 
-section {
-    min-width: 0;
-}
 
-.map {
-    display: flex;
-    flex-direction: column;
-}
+/* =========================================
+   8. STATE DIAGRAM
+========================================= */
 
 svg {
     display: block;
     width: 100%;
-    height: 345px;
+    height: 280px;
     margin: auto;
 }
 
-.track {
+#map {
     display: flex;
-    gap: 4px;
-    margin-top: 12px;
+    flex-direction: column;
 }
 
-.track i {
-    height: 4px;
-    flex: 1;
-    background: var(--edge);
-    border-radius: 3px;
-    transition: background 0.3s;
+progress {
+    width: 100%;
+    height: 6px;
+    accent-color: var(--blue);
+    margin: 7px 0;
 }
 
-.track .done {
-    background: var(--mint);
+footer,
+#note {
+    border-top: 1px solid var(--b);
+    padding-top: 9px;
 }
 
-.legend {
-    display: flex;
-    gap: 18px;
-    justify-content: center;
+footer {
     font-size: 13px;
-    color: var(--dim);
+    color: var(--d);
 }
 
-.legend b {
-    font-weight: 500;
+footer strong {
+    font-size: 15px;
 }
 
-.legend b::before {
-    content: "";
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--color);
-    margin-right: 6px;
-}
 
-/* ---------------------------
-   ANSWER CARDS
----------------------------- */
-
-.grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 14px 0;
-}
-
-.choice {
-    justify-content: flex-start;
-    padding: 8px 12px;
-    font-size: 17px;
-}
-
-.mini {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    border: 1.5px solid #91AFC8;
-}
-
-.mini i {
-    width: 8px;
-    height: 8px;
-    background: var(--color);
-    border-radius: 50%;
-}
-
-.double {
-    outline: 1px solid #91AFC8;
-    outline-offset: 3px;
-}
-
-.choice small {
-    margin-left: auto;
-    font-size: 10px;
-}
-
-/* ---------------------------
-   VISUAL EXPLANATIONS
----------------------------- */
-
-.note {
-    border-top: 1px solid var(--edge);
-    padding-top: 12px;
-    font-size: 14px;
-}
+/* =========================================
+   9. VISUAL COMPARISON
+========================================= */
 
 .compare {
     display: grid;
-    grid-template-columns: 85px repeat(4, 28px);
-    gap: 5px;
+
+    grid-template-columns:
+        86px
+        repeat(4, 32px)
+        auto;
+
     align-items: center;
-    justify-items: center;
-    margin: 0 0 9px;
-    color: var(--dim);
+    row-gap: 8px;
+    color: #BED0DE;
+
+    margin-top: 10px;
 }
 
-.compare span {
-    justify-self: start;
-}
-
-.compare .dot {
-    width: 20px;
-    height: 20px;
-    font-size: 11px;
-}
-
-.mismatch {
-    color: var(--R);
-    border-bottom: 2px solid var(--R);
-}
-
-.match {
-    color: var(--mint);
-}
-
-.endings {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin: 6px 0;
-}
-
-.endings span {
-    padding: 4px 7px;
-    background: #0E1B2B;
-    border: 1px solid var(--edge);
-    border-radius: 5px;
+#note {
     font-size: 13px;
+}
+
+#note p {
+    margin: 4px 0;
+}
+
+#note strong {
+    font-weight: 650;
 }
 
 @keyframes appear {
@@ -422,125 +440,115 @@ svg {
     animation: appear 0.25s ease-out;
 }
 
-.feedback-error {
-    color: var(--R);
+.reason {
+    color: #BED0DE;
+    font-size: 13px;
 }
 
-/* ---------------------------
-   VERIFICATION
----------------------------- */
 
-.stats {
+/* =========================================
+   10. OVERLAPPING DETECTION DISPLAY
+========================================= */
+
+.bands {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(5, 42px);
+    gap: 8px 0;
     margin: 20px 0;
-}
-
-.stats > div {
-    background: #101E30;
-    border: 1px solid var(--edge);
-    border-radius: 9px;
-    padding: 10px;
-}
-
-.stats strong {
-    display: block;
-    font-size: 26px;
-    margin-top: 3px;
-}
-
-.overlap {
-    display: grid;
-    grid-template-columns: repeat(5, 38px);
-    gap: 6px 0;
-    margin: 20px 0;
-    text-align: center;
+    justify-items: center;
 }
 
 .band {
-    border: 1px solid var(--mint);
-    background: #193B42;
+    border: 1px solid var(--a);
     border-radius: 6px;
-    color: var(--mint);
-    font-size: 13px;
+    background: #193B42;
+    color: var(--a);
+    width: 100%;
+    text-align: center;
     padding: 3px;
+    font-size: 13px;
 }
 
 .success {
-    color: var(--mint);
+    color: var(--a);
 }
 
-/* ---------------------------
-   RESPONSIVE LAYOUT
----------------------------- */
 
-@media (max-width: 850px) {
+/* =========================================
+   11. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 980px) {
+
+    #strip {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 10px;
+    }
+
+    #strip > div + div {
+        border: 0;
+        padding: 0;
+    }
+
+}
+
+
+@media (max-width: 800px) {
 
     main {
         grid-template-columns: 1fr;
     }
 
-    .strip {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px 0;
-    }
-
-    .strip > div {
-        padding: 0 12px;
-    }
-
-    .strip > div:nth-child(3) {
-        border: 0;
-    }
-
     svg {
         height: auto;
-        max-height: 345px;
+        max-height: 280px;
     }
 
-    section {
-        padding: 14px;
-    }
-
-    .choice {
-        padding: 8px;
-        gap: 8px;
-    }
-
-    small,
-    .tag {
-        font-size: 10px;
-        letter-spacing: 0.7px;
-    }
-
-    .legend {
-        gap: 10px;
-    }
-
-    header button {
-        padding: 8px;
+    h1 {
+        font-size: 21px;
     }
 
     .dots {
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .cards button {
+        padding: 7px;
         gap: 7px;
     }
 
-    .dot {
-        width: 21px;
-        height: 21px;
+    .compare {
+        grid-template-columns:
+            72px
+            repeat(4, 29px)
+            auto;
+
+        font-size: 12px;
     }
 
-    .stats > div {
-        padding: 7px;
+    small,
+    label {
+        letter-spacing: 0.3px;
     }
 
-    .choice small {
+    .cards small {
         font-size: 9px;
         letter-spacing: 0;
     }
+
+    header button {
+        padding: 7px 10px;
+    }
+
+    footer {
+        font-size: 12px;
+        gap: 5px;
+    }
+
 }
+
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -548,23 +556,33 @@ svg {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+
 }
 
 </style>
+
 </head>
+
 
 <body>
 
-<!-- HEADER -->
+
+<!-- ======================================
+     HEADER
+======================================= -->
 
 <header>
 
     <div>
+
         <small>
             Scientific Discovery · Guided Exercise III
         </small>
 
-        <h1>Fluorescence Detector</h1>
+        <h1>
+            Fluorescence Detector
+        </h1>
+
     </div>
 
     <button id="reset">
@@ -574,58 +592,62 @@ svg {
 </header>
 
 
-<!-- SIGNAL STRIP -->
+<!-- ======================================
+     CONTINUOUS SIGNAL STRIP
+======================================= -->
 
-<div id="signals" class="strip"></div>
+<div id="strip"></div>
 
 
-<!-- MAIN WORKSPACE -->
+<!-- ======================================
+     MAIN WORKSPACE
+======================================= -->
 
 <main>
 
+
     <!-- LEFT PANEL -->
 
-    <section class="map">
+    <section id="map">
 
         <div class="row">
 
-            <h2>State diagram</h2>
+            <h2>
+                State diagram
+            </h2>
 
-            <strong id="progress">
-                0 / 8 transitions
+            <strong id="count">
+                0 / 8 unique transitions
             </strong>
 
         </div>
 
-        <div class="track" id="track"></div>
+        <progress
+            id="bar"
+            max="8"
+            value="0"
+            aria-label="Transitions constructed"
+        ></progress>
 
-        <div id="diagram"
-             style="margin:auto 0">
-        </div>
+        <svg
+            id="graph"
+            viewBox="0 0 520 350"
+            role="img"
+            aria-label="Fluorescence detector state diagram"
+        ></svg>
 
-        <div class="legend">
-
-            <b style="--color:var(--R)">
-                Red
-            </b>
-
-            <b style="--color:var(--G)">
-                Green
-            </b>
-
-            <b style="--color:var(--mint)">
-                Active state
-            </b>
-
-        </div>
+        <footer id="stats"></footer>
 
     </section>
 
 
     <!-- RIGHT PANEL -->
 
-    <section id="panel" aria-live="polite">
-    </section>
+    <section
+        id="panel"
+        aria-live="polite"
+    ></section>
+
 
 </main>
 
@@ -633,43 +655,69 @@ svg {
 <script>
 
 /* =========================================
-   1. DETECTOR CONFIGURATION
+   12. DETECTOR CONFIGURATION
 ========================================= */
 
 const $ = id => document.getElementById(id);
 
-const memory = [
+
+/*
+    Useful memory associated with each state.
+
+    S0 = Empty
+    S1 = R
+    S2 = RG
+    S3 = RGR
+*/
+
+const mem = [
+
     "",
     "R",
     "RG",
     "RGR"
+
 ];
 
-const lessons = [
-    "0R",
-    "1G",
-    "2R",
-    "3G",
-    "2G",
-    "0G",
-    "1R",
-    "3R"
-];
 
 /*
-    Moore State Machine
+    Continuous construction sequence
 
-    State    Red    Green    Output
-    S0       S1     S0       0
-    S1       S1     S2       0
-    S2       S3     S0       0
-    S3       S1     S2       1
+    G R R G R G G R G R R
 */
 
-const target = {
+const train = "GRRGRGGRGRR";
 
-    "0R": 1,
+
+/*
+    Final verification sequence
+
+    R G R G R
+*/
+
+const test = "RGRGR";
+
+
+/*
+    Reference Moore state machine.
+
+    State      Red      Green     Output
+    -----------------------------------
+    S0         S1       S0          0
+    S1         S1       S2          0
+    S2         S3       S0          0
+    S3         S1       S2          1
+
+    This table checks participant answers.
+
+    The discovered transition table is
+    stored separately in the built Map.
+*/
+
+const ref = {
+
     "0G": 0,
+    "0R": 1,
 
     "1R": 1,
     "1G": 2,
@@ -677,175 +725,14 @@ const target = {
     "2R": 3,
     "2G": 0,
 
-    "3R": 1,
-    "3G": 2
-
-};
-
-const stream = "RGRGR";
-
-const difficult = [
-    "2G",
-    "3G",
-    "1R",
-    "3R"
-];
-
-
-/* =========================================
-   2. EDUCATIONAL EXPLANATIONS
-========================================= */
-
-const reasons = {
-
-    "0R":
-        "Red matches the first signal. Keep R.",
-
-    "1G":
-        "RG matches the first two signals. " +
-        "One more Red completes the pattern.",
-
-    "2R":
-        "RGR is complete. The detector enters S3 " +
-        "and produces output 1.",
-
-    "3G":
-        "The previous pattern has been detected. " +
-        "The last two signals form RG, which can " +
-        "begin another RGR pattern.",
-
-    "2G":
-        "Neither G nor GG can begin the required " +
-        "pattern. No useful signals remain. " +
-        "Wait for a new Red.",
-
-    "0G":
-        "Green cannot start RGR. No useful signal " +
-        "has been received yet.",
-
-    "1R":
-        "The latest Red can begin a new RGR pattern. " +
-        "The previous Red is no longer needed.",
-
-    "3R":
-        "The previous pattern is complete. " +
-        "The newest Red begins another possible pattern."
+    "3G": 2,
+    "3R": 1
 
 };
 
 
 /* =========================================
-   3. APPLICATION STATE
-========================================= */
-
-let built;
-let timer;
-let locked;
-let state;
-let position;
-let hits;
-
-const color = c => "var(--" + c + ")";
-
-
-/* =========================================
-   4. SIGNAL CIRCLES
-========================================= */
-
-function dot(c, cls = "") {
-
-    return `
-        <i
-            class="dot ${cls}"
-            style="--color:${color(c)}"
-        >
-            ${c}
-        </i>
-    `;
-
-}
-
-
-function dots(
-    sequence,
-    newAt = -1,
-    keep = null,
-    future = sequence.length
-) {
-
-    let content = "";
-
-    [...sequence].forEach((c, i) => {
-
-        let classes = [];
-
-        if (i === newAt) {
-            classes.push("new");
-        }
-
-        if (i >= future) {
-
-            classes.push("future");
-
-        } else if (keep !== null) {
-
-            if (i < future - keep) {
-
-                classes.push("lost");
-
-            } else if (i !== newAt) {
-
-                classes.push("kept");
-
-            }
-        }
-
-        content += dot(c, classes.join(" "));
-
-    });
-
-    if (sequence.length === 0) {
-
-        content = `
-            <span style="color:var(--dim)">
-                Empty
-            </span>
-        `;
-
-    }
-
-    return `
-        <div class="dots">
-            ${content}
-        </div>
-    `;
-
-}
-
-
-function strip(items) {
-
-    $("signals").innerHTML = items.map(
-        ([name, value]) => `
-
-            <div>
-
-                <div class="tag">
-                    ${name}
-                </div>
-
-                ${value}
-
-            </div>
-
-        `
-    ).join("");
-
-}
-
-
-/* =========================================
-   5. STATE DIAGRAM GEOMETRY
+   13. STATE DIAGRAM PATHS
 ========================================= */
 
 /*
@@ -856,106 +743,407 @@ function strip(items) {
         S3 ---------------- S2
 */
 
-const points = [
-
-    [125, 83],
-    [395, 83],
-    [395, 281],
-    [125, 281]
-
-];
-
-
-/*
-    Eight independent transition paths.
-*/
-
 const paths = {
 
-    // S0 to S1
+    // S0 receives Red
+
     "0R": "M177 83 H343",
 
-    // S1 to S2
+
+    // S1 receives Green
+
     "1G": "M395 135 V229",
 
-    // S2 to S3
+
+    // S2 receives Red
+
     "2R": "M343 266 H177",
 
-    // S3 to S2
+
+    // S3 receives Green
+
     "3G": "M177 296 H343",
 
-    // S2 to S0
+
+    // S2 receives Green
+
     "2G": "M353 250 L167 114",
 
-    // S3 to S1
+
+    // S3 receives Red
+
     "3R": "M167 250 L353 114",
 
-    // S0 self-loop
+
+    // S0 Green self-loop
+
     "0G": "M88 46 C-5 -14 -5 180 81 111",
 
-    // S1 self-loop
+
+    // S1 Red self-loop
+
     "1R": "M432 46 C525 -14 525 180 439 111"
 
 };
 
 
 /* =========================================
-   6. DRAW STATE MACHINE
+   14. EDUCATIONAL EXPLANATIONS
 ========================================= */
 
-function draw(active, edge = null) {
+const why = {
 
-    const n = built.size;
+    "0G":
+        "Green cannot start RGR. Wait for Red.",
 
-    $("progress").textContent =
-        n + " / 8 transitions";
+    "0R":
+        "Red matches the first signal. Keep R.",
+
+    "1R":
+        "The latest Red can begin a new pattern.",
+
+    "1G":
+        "Keep RG. One more Red completes RGR.",
+
+    "2R":
+        "RGR detected. S3 produces output 1.",
+
+    "2G":
+        "No useful ending remains. " +
+        "Wait for a new Red.",
+
+    "3G":
+        "The previous pattern is complete. " +
+        "The last two signals form RG and " +
+        "can begin another RGR.",
+
+    "3R":
+        "The newest Red begins another possible pattern."
+
+};
 
 
-    // Progress indicator
+/* =========================================
+   15. CONTEXT-SPECIFIC HINTS
+========================================= */
 
-    $("track").innerHTML = lessons.map(
-        (_, i) => `
+const hint = {
 
-            <i class="${i < n ? "done" : ""}"></i>
+    "0G":
+        "Does G match the first letter of RGR?",
+
+    "0R":
+        "Look for a memory containing just the " +
+        "first Red.",
+
+    "1R":
+        "RR differs from RG. Which Red can " +
+        "still be followed by Green?",
+
+    "1G":
+        "Both letters match the start of RGR. " +
+        "Keep the longest match.",
+
+    "2R":
+        "All three positions match. " +
+        "Look for the completed pattern.",
+
+    "2G":
+        "RGG ≠ RGR · GG ≠ RG · G ≠ R",
+
+    "3G":
+        "The first RGR is complete. " +
+        "Check the last two letters against RG.",
+
+    "3R":
+        "The first RGR is complete. " +
+        "RR cannot start RGR. Check the last Red."
+
+};
+
+
+/* =========================================
+   16. APPLICATION STATE
+========================================= */
+
+// Discovered transitions
+
+let built;
+
+
+// Current active state
+
+let q;
+
+
+// Number of processed signals
+
+let n;
+
+
+// Complete received signal history
+
+let historyText;
+
+
+// Detection positions
+
+let hits;
+
+
+// Current application mode
+
+let mode;
+
+
+// Automatic progression timer
+
+let timer;
+
+
+// Most recently executed transition
+
+let last;
+
+
+// Current pending transition
+
+let key;
+
+
+/* =========================================
+   17. TIMER MANAGEMENT
+========================================= */
+
+function later(fn, milliseconds) {
+
+    clearTimeout(timer);
+
+    timer = setTimeout(
+        fn,
+        milliseconds
+    );
+
+}
+
+
+/* =========================================
+   18. SIGNAL CIRCLE GENERATOR
+========================================= */
+
+function dot(c, cls = "") {
+
+    return `
+
+        <i
+            class="${cls}"
+            style="--c:var(--${c})"
+        >
+            ${c}
+        </i>
+
+    `;
+
+}
+
+
+/* =========================================
+   19. SIGNAL SEQUENCE GENERATOR
+========================================= */
+
+function line(sequence, newest = false) {
+
+    return [...sequence].map(
+
+        (c, i) => {
+
+            const highlight =
+                newest &&
+                i === sequence.length - 1;
+
+            return dot(
+                c,
+                highlight ? "new" : ""
+            );
+
+        }
+
+    ).join("") || "Empty";
+
+}
+
+
+/* =========================================
+   20. DRAW COMPLETE INTERFACE
+========================================= */
+
+function draw() {
+
+    const total =
+
+        mode === "verify" ||
+        mode === "done"
+
+        ? test.length
+        : train.length;
+
+
+    const c = historyText.slice(-1);
+
+
+    // Continuous history with hidden future signals
+
+    let historyDisplay = "";
+
+    if (historyText.length > 0) {
+
+        historyDisplay = line(
+            historyText,
+            true
+        );
+
+    }
+
+
+    historyDisplay +=
+
+        '<i class="blank"></i>'.repeat(
+
+            total - historyText.length
+
+        );
+
+
+    // Signal information strip
+
+    const signalItems = [
+
+        [
+            "Required",
+            line("RGR")
+        ],
+
+        [
+            total === 5
+                ? "Verification history"
+                : "Received history",
+
+            historyDisplay
+        ],
+
+        [
+            "Useful memory",
+            line(mem[q])
+        ],
+
+        [
+            "New signal",
+
+            c
+                ? dot(c, "new")
+                : "—"
+        ],
+
+        [
+            "Processed",
+            n + " / " + total
+        ]
+
+    ];
+
+
+    $("strip").innerHTML = signalItems.map(
+
+        ([title, value]) => `
+
+            <div>
+
+                <label>
+                    ${title}
+                </label>
+
+                <div class="dots">
+                    ${value}
+                </div>
+
+            </div>
 
         `
+
     ).join("");
 
 
-    // SVG container
+    // Unique transition progress
 
-    let svg = `
+    $("count").textContent =
 
-        <svg
-            viewBox="0 0 520 350"
-            role="img"
-            aria-label="State diagram. Active state S${active}"
-        >
+        built.size +
+        " / 8 unique transitions";
 
-        <defs>
+
+    $("bar").value = built.size;
+
+
+    // Current state, Moore output and detections
+
+    $("stats").innerHTML = `
+
+        State
+
+        <strong>
+            S${q}
+        </strong>
+
+        Output
+
+        <strong>
+            ${Number(q === 3)}
+        </strong>
+
+        Detections
+
+        <strong>
+            ${hits.length}
+        </strong>
 
     `;
 
 
-    // Red and Green arrowheads
+    /* -------------------------------------
+       SVG ARROWHEADS
+    ------------------------------------- */
 
-    for (const c of "RG") {
+    let g = "<defs>";
 
-        svg += `
+
+    for (const v of "RG") {
+
+        g += `
 
             <marker
-                id="${c}"
-                markerWidth="12"
-                markerHeight="12"
-                refX="11"
+
+                id="${v}"
+
+                markerWidth="13"
+
+                markerHeight="13"
+
+                refX="12"
+
                 refY="6"
+
                 orient="auto"
+
                 markerUnits="userSpaceOnUse"
+
             >
 
                 <path
-                    d="M0 0 L12 6 L0 12Z"
-                    fill="${color(c)}"
+
+                    d="M0 0L12 6L0 12Z"
+
+                    fill="var(--${v})"
+
                 />
 
             </marker>
@@ -964,45 +1152,73 @@ function draw(active, edge = null) {
 
     }
 
-    svg += "</defs>";
+
+    g += "</defs>";
 
 
-    // Draw the highlighted edge last
+    /* -------------------------------------
+       DRAW CONSTRUCTED TRANSITIONS
+    ------------------------------------- */
 
-    const orderedEdges = [...built.keys()].sort(
-        (a, b) => (a === edge) - (b === edge)
+    const orderedTransitions = [
+
+        ...built.keys()
+
+    ].sort(
+
+        (a, b) =>
+
+            (a === last) -
+            (b === last)
+
     );
 
 
-    // Constructed transitions only
+    for (const k of orderedTransitions) {
 
-    for (const k of orderedEdges) {
+        const isRecent = k === last;
 
-        const c = k[1];
+        const signal = k[1];
 
-        const highlighted = k === edge;
-
-        const width = highlighted ? 5 : 2.6;
+        const strokeWidth =
+            isRecent ? 5 : 3;
 
         const opacity =
-            !edge || highlighted ? 1 : 0.64;
+            isRecent ? 1 : 0.7;
 
-        svg += `
+
+        g += `
 
             <path
+
                 d="${paths[k]}"
+
                 fill="none"
-                stroke="${color(c)}"
-                stroke-width="${width}"
+
+                stroke="var(--${signal})"
+
+                stroke-width="${strokeWidth}"
+
                 stroke-linecap="round"
+
                 opacity="${opacity}"
-                marker-end="url(#${c})"
+
+                marker-end="url(#${signal})"
+
             >
 
                 <title>
+
                     S${k[0]} +
-                    ${c === "R" ? "Red" : "Green"}
+
+                    ${
+                        signal === "R"
+                            ? "Red"
+                            : "Green"
+                    }
+
                     → S${built.get(k)}
+
                 </title>
 
             </path>
@@ -1012,64 +1228,89 @@ function draw(active, edge = null) {
     }
 
 
-    // Only display states that have been created
+    /* -------------------------------------
+       DRAW DISCOVERED STATES
+    ------------------------------------- */
 
     const visibleStates = new Set([
+
         0,
+
         ...built.values()
+
     ]);
+
+
+    const positions = [
+
+        [125, 83],
+
+        [395, 83],
+
+        [395, 281],
+
+        [125, 281]
+
+    ];
 
 
     for (const i of visibleStates) {
 
-        const [x, y] = points[i];
+        const [x, y] = positions[i];
 
-        const sequence = memory[i];
+        const active = q === i;
 
-        const isActive = i === active;
+        const stroke = active
 
-        const strokeColor =
-            isActive ? "#8AE1D2" : "#7798B3";
+            ? "#8AE1D2"
 
-        const fillColor =
-            isActive ? "#194348" : "#101E30";
+            : "#829EB6";
 
 
-        svg += `
+        const fill = active
+
+            ? "#194348"
+
+            : "#101E30";
+
+
+        g += `
 
             <g
+
                 transform="translate(${x} ${y})"
-                text-anchor="middle"
-                fill="#E0EDF5"
-                stroke="${strokeColor}"
+
+                stroke="${stroke}"
+
             >
 
-        `;
+                <circle
 
+                    r="45"
 
-        // Circular state
+                    stroke-width="${active ? 4 : 2}"
 
-        svg += `
+                    fill="${fill}"
 
-            <circle
-                r="45"
-                fill="${fillColor}"
-                stroke-width="${isActive ? 3 : 2}"
-            />
+                />
 
         `;
 
 
-        // Double circle for detection state
+        // Double circle for S3
 
         if (i === 3) {
 
-            svg += `
+            g += `
 
                 <circle
+
                     r="39"
+
                     fill="none"
-                    stroke-width="1.5"
+
+                    stroke-width="2"
+
                 />
 
             `;
@@ -1079,179 +1320,324 @@ function draw(active, edge = null) {
 
         // State identifier
 
-        svg += `
+        g += `
 
             <text
+
+                text-anchor="middle"
+
                 stroke="none"
-                y="${i === 0 ? 7 : -2}"
-                font-size="21"
-                font-weight="650"
+
+                fill="#E0EDF5"
+
+                font-size="23"
+
+                font-weight="600"
+
+                y="${i === 0 ? 8 : -2}"
+
             >
+
                 S${i}
+
             </text>
 
         `;
 
 
-        // Memory signal circles inside the node
+        // Memory circles inside each state
 
-        [...sequence].forEach((c, j) => {
+        [...mem[i]].forEach(
 
-            const cx =
-                (j - (sequence.length - 1) / 2) * 17;
+            (value, j) => {
 
-            svg += `
+                const cx =
 
-                <circle
-                    stroke="none"
-                    cy="16"
-                    cx="${cx}"
-                    r="6.5"
-                    fill="${color(c)}"
-                />
+                    (
+                        j -
+                        (mem[i].length - 1) / 2
+
+                    ) * 17;
+
+
+                g += `
+
+                    <circle
+
+                        stroke="none"
+
+                        cx="${cx}"
+
+                        cy="16"
+
+                        r="7"
+
+                        fill="var(--${value})"
+
+                    />
+
+                `;
+
+            }
+
+        );
+
+
+        g += "</g>";
+
+    }
+
+
+    $("graph").innerHTML = g;
+
+    $("graph").setAttribute(
+
+        "aria-label",
+
+        "State diagram. Active state S" + q
+
+    );
+
+}
+
+
+/* =========================================
+   21. TRANSITION QUESTION PANEL
+========================================= */
+
+function question(choice = -1, auto = false) {
+
+    draw();
+
+
+    const correct = mode === "moving";
+
+
+    // Previous useful memory plus incoming signal
+
+    const sequence =
+
+        mem[Number(key[0])] +
+        key[1];
+
+
+    const known = new Set([
+
+        0,
+
+        ...built.values()
+
+    ]);
+
+
+    /* -------------------------------------
+       GENERATE ANSWER CARDS
+    ------------------------------------- */
+
+    let cards = "";
+
+
+    if (!auto) {
+
+        mem.forEach((signals, i) => {
+
+            // Allow one new state to be created
+
+            if (i > known.size) {
+                return;
+            }
+
+
+            let className = "";
+
+
+            if (choice === i) {
+
+                className = correct
+
+                    ? "yes"
+
+                    : "no";
+
+            }
+
+
+            const miniSignals = signals
+
+                ? line(signals)
+
+                : "∅";
+
+
+            const createLabel = known.has(i)
+
+                ? ""
+
+                : "<small>Create</small>";
+
+
+            cards += `
+
+                <button
+
+                    data-q="${i}"
+
+                    class="${className}"
+
+                    ${correct ? "disabled" : ""}
+
+                    aria-label="S${i}, ${signals || "empty"}"
+
+                >
+
+                    <span
+
+                        class="node ${
+                            i === 3
+                                ? "double"
+                                : ""
+                        }"
+
+                    >
+
+                        ${miniSignals}
+
+                    </span>
+
+                    S${i}
+
+                    ${createLabel}
+
+                </button>
 
             `;
 
         });
 
-
-        svg += "</g>";
-
     }
 
 
-    svg += "</svg>";
+    /* -------------------------------------
+       ALIGNED VISUAL COMPARISON
+    ------------------------------------- */
 
-    $("diagram").innerHTML = svg;
+    function comparisonRow(
 
-}
+        title,
 
+        signals,
 
-/* =========================================
-   7. PATTERN COMPARISON
-========================================= */
+        received
 
-function compare(sequence, k, answered, correct) {
+    ) {
 
-    function comparisonRow(label, signals) {
+        let content = `
 
-        let html = `<span>${label}</span>`;
+            <span>
+                ${title}
+            </span>
+
+        `;
+
 
         [...signals].forEach((c, i) => {
 
-            const isNew =
-                label === "Combined" &&
+            const fresh =
+
+                received &&
+
                 i === signals.length - 1;
 
-            html += dot(c, isNew ? "new" : "");
+
+            let effect = "";
+
+
+            // Fade only discarded memory.
+            // Never fade the complete history.
+
+            if (received && correct) {
+
+                const discarded =
+
+                    i <
+
+                    signals.length - mem[q].length;
+
+
+                if (discarded) {
+
+                    effect = "lost";
+
+                } else if (!fresh) {
+
+                    effect = "keep";
+
+                }
+
+            }
+
+
+            // Highlight the RGG mismatch
+
+            const mismatch =
+
+                key === "2G" &&
+
+                i === 2;
+
+
+            const classes = [
+
+                fresh ? "new" : "",
+
+                effect,
+
+                mismatch ? "mismatch" : ""
+
+            ].join(" ");
+
+
+            content += dot(c, classes);
 
         });
 
-        html += "<b></b>".repeat(
+
+        content += "<b></b>".repeat(
+
             4 - signals.length
+
         );
 
-        return html;
 
-    }
-
-
-    let result = `
-
-        <div class="compare">
-
-            ${comparisonRow("Required", "RGR")}
-
-            ${comparisonRow("Combined", sequence)}
-
-    `;
-
-
-    // Special comparison for RGG
-
-    if (k === "2G") {
-
-        result += `
-
-            <span>Match</span>
-
-            <b class="match">✓</b>
-
-            <b class="match">✓</b>
-
-            <b class="mismatch">×</b>
-
-            <b></b>
-
-        `;
-
-    }
-
-    result += "</div>";
-
-
-    // Guidance before answering
-
-    if (!answered) {
-
-        const hints = {
-
-            "2G":
-                "Check the last three, two and one " +
-                "signals. Can any of these endings " +
-                "start RGR?",
-
-            "3G":
-                "The first RGR is complete. " +
-                "Can its final Red also start " +
-                "the next match?",
-
-            "1R":
-                "Which Red could still be followed " +
-                "by Green?",
-
-            "3R":
-                "The first RGR is complete. " +
-                "Which Red could start another match?"
-
-        };
-
-        result += `
-
-            <div style="color:var(--dim)">
-
-                ${
-                    hints[k] ||
-                    "Find the longest ending that " +
-                    "matches the start of RGR."
-                }
-
-            </div>
-
-        `;
-
-        return result;
+        return content;
 
     }
 
 
     /* -------------------------------------
-       CASE A: RG + GREEN = RGG
+       DIFFICULT TRANSITION COMPARISONS
     ------------------------------------- */
 
-    if (k === "2G") {
+    let comparisonInfo = "";
 
-        result += `
 
-            <div class="endings">
+    if (key === "2G") {
 
-                <span>RGG ≠ RGR</span>
+        comparisonInfo = `
 
-                <span>GG ≠ RG</span>
+            <b class="bad">
+                ✓ ✓ ×
+            </b>
 
-                <span>G ≠ R</span>
+        `;
 
-            </div>
+    } else if (key[0] === "3") {
+
+        comparisonInfo = `
+
+            <span style="color:var(--a)">
+                RGR complete
+            </span>
 
         `;
 
@@ -1259,282 +1645,148 @@ function compare(sequence, k, answered, correct) {
 
 
     /* -------------------------------------
-       CASE B: RGR + GREEN = RGRG
+       CONTEXT-SPECIFIC FEEDBACK
     ------------------------------------- */
 
-    if (k === "3G") {
+    let detail = "";
 
-        result += `
 
-            <div
-                class="overlap"
-                style="margin:5px 0 9px"
-            >
+    if (correct) {
 
-                <div>${dot("R")}</div>
+        // S2 + Green = RGG
 
-                <div>${dot("G")}</div>
+        if (key === "2G") {
 
-                <div>${dot("R", "kept")}</div>
+            detail += `
 
-                <div>${dot("G", "new")}</div>
+                <p class="reason">
 
-                <div></div>
+                    RGG ≠ RGR · GG ≠ RG · G ≠ R
 
-                <div
-                    class="band"
-                    style="grid-column:1/4"
-                >
-                    Detected
-                </div>
+                </p>
 
-                <div
-                    class="band"
-                    style="grid-column:3/5"
-                >
-                    Keep RG
-                </div>
-
-            </div>
-
-        `;
-
-    }
-
-
-    /* -------------------------------------
-       CASE C: R + RED = RR
-    ------------------------------------- */
-
-    if (k === "1R") {
-
-        result += `
-
-            <div class="endings">
-
-                <span>RR ≠ RG</span>
-
-                <span>Keep the newest R</span>
-
-            </div>
-
-        `;
-
-    }
-
-
-    /* -------------------------------------
-       CASE D: RGR + RED = RGRR
-    ------------------------------------- */
-
-    if (k === "3R") {
-
-        result += `
-
-            <div class="endings">
-
-                <span>RGR completed</span>
-
-                <span>New beginning: R</span>
-
-            </div>
-
-        `;
-
-    }
-
-
-    // Answer feedback
-
-    const feedbackTitle = correct
-        ? '<strong>Correct. </strong>'
-        : '<strong class="feedback-error">Try again. </strong>';
-
-
-    result += `
-
-        <div class="feedback">
-
-            ${feedbackTitle}
-
-            ${reasons[k]}
-
-        </div>
-
-    `;
-
-    return result;
-
-}
-
-
-/* =========================================
-   8. QUESTION PANEL
-========================================= */
-
-function question(k, choice = null) {
-
-    const from = Number(k[0]);
-
-    const c = k[1];
-
-    const sequence = memory[from] + c;
-
-    const destination = target[k];
-
-    const correct = choice === destination;
-
-
-    // Display independent transition scenario
-
-    strip([
-
-        [
-            "Required signature",
-            dots("RGR")
-        ],
-
-        [
-            "S" + from + " · Previous memory",
-            dots(memory[from])
-        ],
-
-        [
-            "New signal",
-            dots(c, 0)
-        ],
-
-        [
-            "Combined sequence",
-            dots(
-                sequence,
-                sequence.length - 1,
-                correct
-                    ? memory[destination].length
-                    : null
-            )
-        ]
-
-    ]);
-
-
-    // Highlight the correct active state
-
-    draw(
-        correct ? destination : from,
-        correct ? k : null
-    );
-
-
-    // Available states
-
-    const known = new Set([
-        0,
-        ...built.values()
-    ]);
-
-
-    // Create selectable state cards
-
-    const cards = memory.map((signals, i) => {
-
-        // Allow creation of one new state at a time
-
-        if (i > known.size) {
-            return "";
-        }
-
-        let className = "choice";
-
-        if (choice === i) {
-
-            className += correct
-                ? " right"
-                : " wrong";
+            `;
 
         }
 
 
-        const miniSignals = [...signals].map(
+        detail += `
 
-            value => `
+            <div class="feedback">
 
-                <i
-                    style="--color:${color(value)}"
-                ></i>
+                <strong>
 
-            `
+                    S${key[0]} → S${q} ·
 
-        ).join("");
+                </strong>
 
+                ${why[key]}
 
-        const createLabel = known.has(i)
-            ? ""
-            : "<small>Create</small>";
-
-
-        return `
-
-            <button
-
-                data-id="${i}"
-
-                class="${className}"
-
-                ${correct ? "disabled" : ""}
-
-                aria-label="S${i}, ${signals || "empty"}"
-
-            >
-
-                <span
-                    class="mini ${i === 3 ? "double" : ""}"
-                >
-
-                    ${miniSignals || "∅"}
-
-                </span>
-
-                S${i}
-
-                ${createLabel}
-
-            </button>
+            </div>
 
         `;
 
-    }).join("");
+    } else if (choice >= 0) {
+
+        // Incorrect answer
+        // Model and signal history remain unchanged
+
+        detail = `
+
+            <div class="feedback">
+
+                <b class="bad">
+                    Try again.
+                </b>
+
+                ${hint[key]}
+
+            </div>
+
+        `;
+
+    }
 
 
-    // Render question
+    /* -------------------------------------
+       RENDER RIGHT PANEL
+    ------------------------------------- */
+
+    const heading = auto
+
+        ? "Using a learned transition"
+
+        : "Which state should come next?";
+
+
+    const signalName = key[1] === "R"
+
+        ? "Red"
+
+        : "Green";
+
 
     $("panel").innerHTML = `
 
         <h2>
-            Which state should come next?
+
+            ${heading}
+
         </h2>
 
         <p>
-            Keep the ending that matches the
-            beginning of the required pattern.
+
+            Keep the ending that can become
+            the beginning of the required pattern.
+
         </p>
 
-        <div class="grid">
+
+        <div class="compare">
+
+            ${
+                comparisonRow(
+                    "Required",
+                    "RGR",
+                    false
+                )
+            }
+
+            <span></span>
+
+            ${
+                comparisonRow(
+                    "Combined",
+                    sequence,
+                    true
+                )
+            }
+
+            ${comparisonInfo}
+
+        </div>
+
+
+        <div class="cards">
 
             ${cards}
 
         </div>
 
-        <div class="note">
 
-            ${
-                compare(
-                    sequence,
-                    k,
-                    choice !== null,
-                    correct
-                )
-            }
+        <div id="note">
+
+            S${key[0]} + ${signalName}
+
+            · Previous memory
+
+            ${mem[Number(key[0])] || "empty"}
+
+            <div style="margin-top:5px">
+
+                ${detail}
+
+            </div>
 
         </div>
 
@@ -1544,319 +1796,441 @@ function question(k, choice = null) {
 
 
 /* =========================================
-   9. ANSWER HANDLING
+   22. EXECUTE ACTUAL CONSTRUCTED MACHINE
 ========================================= */
 
-$("panel").onclick = event => {
+function execute() {
 
-    const button = event.target.closest("button");
-
-    if (!button || locked || event.detail > 1) {
-        return;
-    }
-
-
-    // Repeat verification
-
-    if (button.id === "again") {
-
-        verify();
-
-        return;
-
-    }
-
-
-    const k = lessons[built.size];
-
-    const selected = Number(button.dataset.id);
-
-
-    // Incorrect response
-
-    if (selected !== target[k]) {
-
-        question(k, selected);
-
-        return;
-
-    }
-
-
-    // Correct response
-
-    locked = true;
-
-
-    // Add transition only after a correct answer
-
-    built.set(k, selected);
-
-
-    // Show animation and explanation
-
-    question(k, selected);
-
-
-    // Give difficult transitions more reading time
-
-    const delay = difficult.includes(k)
-        ? 3950
-        : 1850;
-
-
-    clearTimeout(timer);
-
-    timer = setTimeout(() => {
-
-        if (built.size === 8) {
-
-            verify();
-
-            return;
-
-        }
-
-        locked = false;
-
-        question(lessons[built.size]);
-
-    }, delay);
-
-};
-
-
-/* =========================================
-   10. MOORE MACHINE EXECUTION
-========================================= */
-
-function step(machine, previous, signal) {
-
-    const key = previous + signal;
-
-    const next = machine.get(key);
-
-    if (next === undefined) {
+    if (!built.has(key)) {
 
         throw new Error(
-            "Missing transition " + key
+
+            "Transition has not been constructed: " +
+
+            key
+
         );
 
     }
 
-    return {
 
-        key: key,
+    // Remember executed transition
 
-        next: next,
-
-        output: Number(next === 3)
-
-    };
-
-}
+    last = key;
 
 
-/* =========================================
-   11. AUTOMATIC VERIFICATION
-========================================= */
+    // Read destination from discovered model
 
-function verify() {
-
-    clearTimeout(timer);
-
-    locked = true;
-
-    state = 0;
-
-    position = 0;
-
-    hits = [];
+    q = built.get(key);
 
 
-    // Start the actual constructed detector
+    // Increment processed signal count
 
-    transmit();
+    n++;
+
+
+    // Moore output depends on current state
+
+    if (q === 3) {
+
+        hits.push(n);
+
+    }
 
 }
 
 
 /* =========================================
-   12. TRANSMIT ONE SIGNAL
+   23. AUTOMATIC MOVEMENT
 ========================================= */
 
-function transmit() {
+function move(auto) {
 
-    const signal = stream[position];
+    // Lock answer controls
 
-
-    // Execute the transition built by the learner
-
-    const result = step(
-        built,
-        state,
-        signal
-    );
-
-    const key = result.key;
-
-    const output = result.output;
+    mode = "moving";
 
 
-    // Update active state and signal position
+    // Execute actual constructed transition
 
-    state = result.next;
-
-    position++;
+    execute();
 
 
-    // Record actual detections
+    // Update diagram and explanation
 
-    if (output === 1) {
+    question(q, auto);
 
-        hits.push(position);
+
+    const difficultTransitions = [
+
+        "1R",
+
+        "2G",
+
+        "3G",
+
+        "3R"
+
+    ];
+
+
+    // Timing for each transition type
+
+    let delay;
+
+
+    if (auto) {
+
+        // Previously discovered transition
+
+        delay = 1050;
+
+    } else if (
+
+        difficultTransitions.includes(key)
+
+    ) {
+
+        // Difficult reasoning
+
+        delay = 3800;
+
+    } else {
+
+        // Straightforward transition
+
+        delay = 1750;
 
     }
 
 
-    const end = position === stream.length;
+    // Automatic progression
 
+    later(
 
-    // Continuous verification signal stream
+        n === train.length
 
-    strip([
+            ? verify
 
-        [
-            "Required signature",
-            dots("RGR")
-        ],
+            : arrive,
 
-        [
-            "Useful memory",
-            dots(memory[state])
-        ],
-
-        [
-            "New signal",
-            dots(signal, 0)
-        ],
-
-        [
-            "Signal stream",
-            dots(
-                stream,
-                position - 1,
-                null,
-                position
-            )
-        ]
-
-    ]);
-
-
-    // Highlight the active transition and state
-
-    draw(state, key);
-
-
-    // Identify overlapping detections
-
-    const overlap = hits.some(
-
-        (value, i) =>
-            i > 0 &&
-            value - hits[i - 1] === 2
+        delay
 
     );
 
+}
+
+
+/* =========================================
+   24. CONTINUOUS SIGNAL ARRIVAL
+========================================= */
+
+function arrive() {
+
+    /*
+        The current state is preserved.
+
+        No independent scenario is created.
+
+        The next signal is processed from
+        the actual current state.
+    */
+
+
+    const incoming = train[n];
+
+
+    // Determine pending transition
+
+    key = q + incoming;
+
+
+    // Append signal exactly once
+
+    historyText += incoming;
+
+
+    // Execute existing transitions automatically
+
+    if (built.has(key)) {
+
+        move(true);
+
+        return;
+
+    }
+
+
+    // Ask only about undiscovered transitions
+
+    mode = "ask";
+
+    question();
+
+}
+
+
+/* =========================================
+   25. CLEAR CURRENT RUN
+========================================= */
+
+function clearRun() {
+
+    clearTimeout(timer);
+
+    timer = null;
+
+    q = 0;
+
+    n = 0;
+
+    hits = [];
+
+    historyText = "";
+
+    last = "";
+
+    key = "";
+
+}
+
+
+/* =========================================
+   26. RESET COMPLETE EXERCISE
+========================================= */
+
+function reset() {
+
+    clearRun();
+
+
+    // Remove all previously constructed edges
+
+    built = new Map();
+
+
+    mode = "ready";
+
+
+    // Initially only S0 is visible
+
+    draw();
+
+
+    $("panel").innerHTML = `
+
+        <h2>
+
+            Build the detector
+
+        </h2>
+
+        <p>
+
+            Follow 11 incoming fluorescence signals.
+            Choose the next state whenever you
+            encounter a new transition.
+
+        </p>
+
+        <p>
+
+            Transitions you have already constructed
+            will execute automatically.
+
+        </p>
+
+        <button id="start">
+
+            Start
+
+        </button>
+
+    `;
+
+}
+
+
+/* =========================================
+   27. AUTOMATIC FINAL VERIFICATION
+========================================= */
+
+function verify() {
+
+    // Construction must be complete
+
+    if (
+
+        (
+            n !== train.length &&
+            mode !== "done"
+        )
+
+        ||
+
+        built.size !== 8
+
+    ) {
+
+        return;
+
+    }
+
+
+    /*
+        Start a fresh verification run.
+
+        Preserve the constructed transition table.
+    */
+
+    clearRun();
+
+
+    mode = "verify";
+
+
+    draw();
+
+
+    $("panel").innerHTML = `
+
+        <h2>
+
+            Construction complete · 11 / 11
+
+        </h2>
+
+        <p>
+
+            All eight transitions have been constructed.
+
+        </p>
+
+        <p>
+
+            Starting a fresh verification run from S0.
+
+        </p>
+
+    `;
+
+
+    later(tick, 1600);
+
+}
+
+
+/* =========================================
+   28. TRANSMIT VERIFICATION SIGNAL
+========================================= */
+
+function tick() {
+
+    const incoming = test[n];
+
+
+    // Determine actual transition
+
+    key = q + incoming;
+
+
+    // Append verification history
+
+    historyText += incoming;
+
+
+    // Use the participant's constructed table
+
+    execute();
+
+
+    const end = n === test.length;
+
+
+    /*
+        Successful verification requires:
+
+        1. All five signals processed.
+        2. Final state S3.
+        3. Two detections.
+        4. Detection positions 3 and 5.
+    */
 
     const success =
+
         end &&
-        overlap &&
-        output === 1 &&
-        hits.length === 2;
+
+        q === 3 &&
+
+        hits.length === 2 &&
+
+        hits[0] === 3 &&
+
+        hits[1] === 5;
 
 
-    // Statistics
+    if (end) {
 
-    const stats = [
+        mode = "done";
 
-        ["State", "S" + state],
-
-        ["Output", output],
-
-        ["Detections", hits.length]
-
-    ].map(
-
-        ([name, value]) => `
-
-            <div>
-
-                <div class="tag">
-                    ${name}
-                </div>
-
-                <strong>
-                    ${value}
-                </strong>
-
-            </div>
-
-        `
-
-    ).join("");
+    }
 
 
-    // Continuous received signals
+    draw();
 
-    const signalDisplay = [...stream].map(
 
-        (value, i) => {
+    /* -------------------------------------
+       SHOW RECEIVED VERIFICATION SIGNALS
+    ------------------------------------- */
 
-            let cls = "";
+    const marks = [...historyText].map(
 
-            if (i >= position) {
+        (c, i) => {
 
-                cls = "future";
+            const sharedRed =
 
-            } else if (overlap && i === 2) {
+                success &&
 
-                cls = "kept";
+                i === 2;
 
-            }
 
-            return `
+            return dot(
 
-                <div>
-                    ${dot(value, cls)}
-                </div>
+                c,
 
-            `;
+                sharedRed ? "keep" : ""
+
+            );
 
         }
 
     ).join("");
 
 
-    // Detection bands generated from actual hits
+    /* -------------------------------------
+       GENERATE ACTUAL DETECTION BANDS
+    ------------------------------------- */
 
-    const detectionBands = hits.map(
+    const bands = hits.map(
 
-        (value, i) => `
+        (position, i) => `
 
             <div
 
                 class="band"
 
                 style="
+
                     grid-row:${i + 2};
-                    grid-column:${value - 2} / span 3;
+
+                    grid-column:
+                        ${position - 2} / span 3;
+
                 "
 
             >
 
-                Signals ${value - 2}–${value}
+                Signals ${position - 2}–${position}
 
             </div>
 
@@ -1865,38 +2239,12 @@ function transmit() {
     ).join("");
 
 
-    // Context-sensitive verification explanation
+    /* -------------------------------------
+       VERIFICATION HEADING
+    ------------------------------------- */
 
-    let explanation = "";
+    let heading;
 
-    if (overlap) {
-
-        explanation =
-            "The middle Red (signal 3) ends the " +
-            "first RGR and starts the second. " +
-            "It belongs to both detections.";
-
-    } else if (output === 1) {
-
-        explanation =
-            "RGR detected. Its last Red can start " +
-            "another match.";
-
-    } else {
-
-        explanation =
-            "S" + key[0] +
-            " + " +
-            (signal === "R" ? "Red" : "Green") +
-            " → S" + state +
-            ". Output is 1 only in S3.";
-
-    }
-
-
-    // Verification heading
-
-    let heading = "Testing the detector";
 
     if (success) {
 
@@ -1904,17 +2252,49 @@ function transmit() {
 
     } else if (end) {
 
-        heading = "Verification finished";
+        heading = "Verification failed";
+
+    } else {
+
+        heading = "Testing learned transitions";
 
     }
 
 
-    // Render verification panel
+    /* -------------------------------------
+       OVERLAPPING PATTERN EXPLANATION
+    ------------------------------------- */
+
+    let explanation;
+
+
+    if (success) {
+
+        explanation =
+
+            "Red at position 3 ends the first RGR " +
+
+            "and starts the second. " +
+
+            "It belongs to both detections.";
+
+    } else {
+
+        explanation = why[key];
+
+    }
+
+
+    /* -------------------------------------
+       DISPLAY VERIFICATION
+    ------------------------------------- */
 
     $("panel").innerHTML = `
 
         <small>
-            Verification · ${position} / ${stream.length}
+
+            Verification · ${n} / ${test.length}
+
         </small>
 
         <h2 class="${success ? "success" : ""}">
@@ -1923,25 +2303,15 @@ function transmit() {
 
         </h2>
 
-        <div class="stats">
 
-            ${stats}
+        <div class="bands">
 
-        </div>
+            ${marks}
 
-        <div class="note">
-
-            Overlapping detections
+            ${bands}
 
         </div>
 
-        <div class="overlap">
-
-            ${signalDisplay}
-
-            ${detectionBands}
-
-        </div>
 
         <p>
 
@@ -1949,27 +2319,25 @@ function transmit() {
 
         </p>
 
+
         ${
+
             end
+
                 ? '<button id="again">↻ Test Again</button>'
+
                 : ""
+
         }
 
     `;
 
 
-    // Continue transmitting automatically
+    // Automatically transmit the next signal
 
-    if (end) {
+    if (!end) {
 
-        locked = false;
-
-    } else {
-
-        timer = setTimeout(
-            transmit,
-            1450
-        );
+        later(tick, 1350);
 
     }
 
@@ -1977,141 +2345,165 @@ function transmit() {
 
 
 /* =========================================
-   13. RESET EXERCISE
-========================================= */
-
-function reset() {
-
-    // Cancel automatic progression or verification
-
-    clearTimeout(timer);
-
-    timer = null;
-
-
-    // Remove constructed transitions
-
-    built = new Map();
-
-
-    // Restore initial state
-
-    locked = false;
-
-    state = 0;
-
-    position = 0;
-
-    hits = [];
-
-
-    // Display the first question
-
-    question(lessons[0]);
-
-}
-
-
-/* =========================================
-   14. AUTOMATED LOGIC TESTS
-========================================= */
-
-function runLogicTests() {
-
-    const testMachine = new Map(
-        Object.entries(target)
-    );
-
-    const tests = [
-
-        ["RGR", 1],
-
-        ["RGG", 0],
-
-        ["RRGR", 1],
-
-        ["RGRGR", 2],
-
-        ["RGRRGR", 2],
-
-        ["GGG", 0]
-
-    ];
-
-
-    for (const [sequence, expected] of tests) {
-
-        let current = 0;
-
-        let detections = 0;
-
-
-        for (const signal of sequence) {
-
-            const result = step(
-                testMachine,
-                current,
-                signal
-            );
-
-            current = result.next;
-
-            detections += result.output;
-
-        }
-
-
-        console.assert(
-
-            detections === expected,
-
-            `Test failed for ${sequence}. ` +
-            `Expected ${expected}, ` +
-            `received ${detections}.`
-
-        );
-
-    }
-
-}
-
-
-/* =========================================
-   15. INITIALIZE APPLICATION
+   29. RESET EVENT
 ========================================= */
 
 $("reset").onclick = reset;
 
-runLogicTests();
+
+/* =========================================
+   30. ANSWER EVENT HANDLER
+========================================= */
+
+/*
+    One delegated event handler prevents
+    duplicate event registration.
+*/
+
+$("panel").onclick = event => {
+
+    const button = event.target.closest("button");
+
+
+    if (
+
+        !button ||
+
+        button.disabled ||
+
+        event.detail > 1
+
+    ) {
+
+        return;
+
+    }
+
+
+    // Start exercise
+
+    if (
+
+        mode === "ready" &&
+
+        button.id === "start"
+
+    ) {
+
+        arrive();
+
+        return;
+
+    }
+
+
+    // Repeat verification
+
+    if (
+
+        mode === "done" &&
+
+        button.id === "again"
+
+    ) {
+
+        verify();
+
+        return;
+
+    }
+
+
+    // Prevent clicks during automatic movement
+
+    if (mode !== "ask") {
+
+        return;
+
+    }
+
+
+    const destination = Number(
+
+        button.dataset.q
+
+    );
+
+
+    // Incorrect response
+
+    if (destination !== ref[key]) {
+
+        /*
+            Do not modify the discovered model.
+
+            Do not change the active state.
+
+            Do not advance the signal stream.
+        */
+
+        question(destination);
+
+        return;
+
+    }
+
+
+    // Correct response
+
+    built.set(
+
+        key,
+
+        destination
+
+    );
+
+
+    // Execute newly constructed transition
+
+    move(false);
+
+};
+
+
+/* =========================================
+   31. INITIALIZE APPLICATION
+========================================= */
 
 reset();
+
 
 </script>
 
 </body>
+
 </html>
 """
 
 
-# -----------------------------------------
-# DISPLAY APPLICATION IN STREAMLIT
-# -----------------------------------------
+# ==========================================
+# DISPLAY THE STREAMLIT APPLICATION
+# ==========================================
 
 # Current Streamlit versions
+
 if hasattr(st, "iframe"):
 
     st.iframe(
-        exercise,
+        page,
         height="content",
     )
 
+
 # Compatibility with older Streamlit versions
+
 else:
 
     from streamlit.components.v1 import html
 
     html(
-        exercise,
-        height=700,
+        page,
+        height=580,
         scrolling=True,
     )
